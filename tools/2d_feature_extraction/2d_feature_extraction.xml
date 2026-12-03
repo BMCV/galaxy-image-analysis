@@ -4,7 +4,7 @@
         <import>creators.xml</import>
         <import>validators.xml</import>
         <token name="@TOOL_VERSION@">0.25.2</token>
-        <token name="@VERSION_SUFFIX@">1</token>
+        <token name="@VERSION_SUFFIX@">2</token>
         <xml name="features">
             <param name="features" type="select" label="Available features" multiple="true" display="checkboxes"
                    help="*) Features marked with an asterisk are only available for 2-D images (not for 3-D images).">

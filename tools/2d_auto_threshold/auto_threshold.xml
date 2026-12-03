@@ -191,7 +191,7 @@
             <expand macro="tests/binary_image_diff" name="output" value="output/input5_li.tiff" ftype="tiff"/>
         </test>
         <test>
-            <param name="input" value="input/ome-zarr-examples/image-03.zarr"/>
+            <param name="input" value="input/input8_zyx.zarr"/>
             <conditional name="th_method">
                 <param name="method_id" value="yen"/>
             </conditional>
