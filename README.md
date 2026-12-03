@@ -82,6 +82,7 @@ If Galaxy Image Analysis helped with the analysis of your data, please do not fo
 
 ### Visualization and validation [[…]](https://github.com/BMCV/galaxy-image-analysis/issues?q=label%3A%22Visualization%20and%20Validation%22)
 
+- [Add image label](https://usegalaxy.eu/?tool_id=toolshed.g2.bx.psu.edu/repos/imgteam/2d_add_label/2d_add_label)
 - [Colorize labels](https://usegalaxy.eu/root?tool_id=toolshed.g2.bx.psu.edu/repos/imgteam/colorize_labels/colorize_labels) with NetworkX
 - [Compute image segmentation and object detection performance measures](https://usegalaxy.eu/root?tool_id=toolshed.g2.bx.psu.edu/repos/imgteam/segmetrics/ip_segmetrics) with SegMetrics
 - [Evaluate segmentation](https://usegalaxy.eu/root?tool_id=toolshed.g2.bx.psu.edu/repos/imgteam/visceral_evaluatesegmentation/ip_visceral_evaluatesegmentation) with EvaluateSegmentation
