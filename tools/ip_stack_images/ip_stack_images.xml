@@ -1,0 +1,93 @@
+<tool id="ip_stack_images" name="Stack images with labels" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+    <description>compose an overview image from crops (molkart)</description>
+    <macros>
+        <import>creators.xml</import>
+        <token name="@TOOL_VERSION@">0.1.0</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+    <creator>
+        <expand macro="creators/bmcv"/>
+    </creator>
+    <edam_operations>
+        <edam_operation>operation_3443</edam_operation>
+    </edam_operations>
+    <xrefs>
+        <xref type="bio.tools">galaxy_image_analysis</xref>
+    </xrefs>
+    <requirements>
+        <requirement type="package" version="10.1">pillow</requirement>
+        <requirement type="package" version="1.24">numpy</requirement>
+    </requirements>
+    <required_files>
+        <include type="literal" path="ip_stack_images.py"/>
+    </required_files>
+    <version_command><![CDATA[python '$__tool_directory__/ip_stack_images.py' --version]]></version_command>
+    <command detect_errors="aggressive"><![CDATA[
+
+        python '$__tool_directory__/ip_stack_images.py'
+
+        #for $img in $images
+            '$img'
+        #end for
+
+        --output '$stacked'
+        --orientation '$orientation'
+
+        #if $label
+            --label
+        #end if
+
+    ]]></command>
+    <inputs>
+        <param name="images" type="data" format="png,tiff" multiple="true" label="Images" help="Images stacked vertically or horizontally into one composite PNG, in the given order."/>
+        <param name="label" type="boolean" checked="true" truevalue="true" falsevalue="false" label="Draw file name above each image" help="Annotates each input image with its file name."/>
+        <param name="orientation" type="select" label="Stacking orientation">
+            <option value="vertical" selected="true">Vertical</option>
+            <option value="horizontal">Horizontal</option>
+        </param>
+    </inputs>
+    <outputs>
+        <data name="stacked" format="png" label="${tool.name} on ${on_string}"/>
+    </outputs>
+    <tests>
+        <!-- Stack two crop overview images vertically with file name labels
+             (structural assertions only: the annotation text rendering is pillow-version dependent) -->
+        <test>
+            <param name="images" value="nuc_sample1_crop1.png,nuc_sample1_crop2.png"/>
+            <param name="label" value="true"/>
+            <param name="orientation" value="vertical"/>
+            <output name="stacked" ftype="png">
+                <assert_contents>
+                    <has_image_width width="150"/>
+                    <has_image_height height="200"/>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- Stack two crop overview images vertically without labels -->
+        <test>
+            <param name="images" value="nuc_sample1_crop1.png,nuc_sample1_crop2.png"/>
+            <param name="label" value="false"/>
+            <param name="orientation" value="vertical"/>
+            <output name="stacked" ftype="png" value="res_stacked_nolabels.png">
+                <assert_contents>
+                    <has_image_width width="150"/>
+                    <has_image_height height="200"/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+    <help><![CDATA[
+
+        **Stacks images into a single composite PNG**
+
+        Stacks the given images vertically or horizontally into one composite PNG, in the
+        order in which the datasets were selected. Optionally, each image is annotated with
+        its file name, so the tiles of a composite overview remain identifiable.
+
+        Use it, for instance, to visually inspect the training crops of a sample.
+
+    ]]></help>
+    <citations>
+        <citation type="doi">10.5281/zenodo.10650749</citation>
+    </citations>
+</tool>

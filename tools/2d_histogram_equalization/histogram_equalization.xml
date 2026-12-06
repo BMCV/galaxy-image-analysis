@@ -25,6 +25,18 @@
     <command detect_errors="aggressive">
     <![CDATA[
     python '$__tool_directory__/histogram_equalization.py' '$input' '$output' $h_type
+
+    #if $h_type == "clahe"
+        #if $kernel_size
+            --kernel_size $kernel_size
+        #end if
+        #if $clip_limit
+            --clip_limit $clip_limit
+        #end if
+        #if $nbins
+            --nbins $nbins
+        #end if
+    #end if
     ]]>
     </command>
     <inputs>
@@ -33,6 +45,9 @@
           <option value="default">Stretching</option>
           <option value="clahe" selected="True">CLAHE</option>
         </param>
+        <param name="kernel_size" type="integer" optional="true" min="1" label="Kernel size" help="Size of the local context window in pixels (CLAHE only). Leave empty to use the scikit-image default." />
+        <param name="clip_limit" type="float" optional="true" min="0" label="Clip limit" help="Clipping limit for CLAHE (CLAHE only). Leave empty to use the scikit-image default (0.01)." />
+        <param name="nbins" type="integer" optional="true" min="2" label="Number of bins" help="Number of bins for the image histogram (CLAHE only). Leave empty to use the scikit-image default (256)." />
     </inputs>
     <outputs>
        <data format="tiff" name="output" />
@@ -47,6 +62,15 @@
             <param name="input" value="sample.tiff"/>
             <param name="h_type" value="clahe"/>
             <expand macro="tests/intensity_image_diff" name="output" value="out_clahe.tiff" ftype="tiff"/>
+        </test>
+        <!-- CLAHE with explicit parameters (kernel_size, clip_limit, nbins) -->
+        <test>
+            <param name="input" value="sample.tiff"/>
+            <param name="h_type" value="clahe"/>
+            <param name="kernel_size" value="7"/>
+            <param name="clip_limit" value="0.02"/>
+            <param name="nbins" value="128"/>
+            <expand macro="tests/intensity_image_diff" name="output" value="out_clahe_params.tiff" ftype="tiff"/>
         </test>
     </tests>
     <help>

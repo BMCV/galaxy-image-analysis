@@ -1,9 +1,9 @@
 <tool id="ip_molkart_qc" name="Molecular Cartography QC" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
-    <description>summarize spot assignment / compose crop overviews (molkart)</description>
+    <description>summarize spot assignment (molkart)</description>
     <macros>
         <import>creators.xml</import>
         <token name="@TOOL_VERSION@">0.1.0</token>
-        <token name="@VERSION_SUFFIX@">0</token>
+        <token name="@VERSION_SUFFIX@">1</token>
     </macros>
     <creator>
         <expand macro="creators/bmcv"/>
@@ -16,7 +16,6 @@
     </xrefs>
     <requirements>
         <requirement type="package" version="2.0">pandas</requirement>
-        <requirement type="package" version="10.1">pillow</requirement>
         <requirement type="package" version="1.24">numpy</requirement>
     </requirements>
     <required_files>
@@ -27,103 +26,56 @@
 
         mkdir -p qc &&
 
-        #if $mode.mode_select == "qc_table"
-            python '$__tool_directory__/ip_molkart_qc.py'
-            --cellxgene '$mode.cellxgene'
-            --spots '$mode.spots'
-            --filterqc '$mode.filterqc'
-            --segmentation_method '$mode.segmentation_method'
+        python '$__tool_directory__/ip_molkart_qc.py'
+        --cellxgene '$cellxgene'
+        --spots '$spots'
+        --filterqc '$filterqc'
+        --segmentation_method '$segmentation_method'
 
-            #if $mode.sample_id
-                --sample_id '$mode.sample_id'
-            #else
-                --sample_id '$mode.spots.name'
-            #end if
-
-            --outdir qc/
-            && mv qc/*.spot_QC.csv '$output'
+        #if $sample_id
+            --sample_id '$sample_id'
         #else
-            python '$__tool_directory__/ip_molkart_qc.py'
-            --png_overview
-
-            #for $png in $mode.png_overview
-                '$png'
-            #end for
-
-            --outdir qc/
-            && mv qc/crop_overview.png '$overview'
+            --sample_id '$spots.name'
         #end if
+
+        --outdir qc/
+        && mv qc/*.spot_QC.csv '$output'
 
     ]]></command>
     <inputs>
-        <conditional name="mode">
-            <param name="mode_select" type="select" label="Mode">
-                <option value="qc_table" selected="true">Summarize spot assignment (QC table)</option>
-                <option value="png_overview">Compose crop overview image</option>
-            </param>
-            <when value="qc_table">
-                <param name="cellxgene" type="data" format="csv" label="Cell-by-gene table"/>
-                <param name="spots" type="data" format="tabular" label="Spot table" help="Tab-separated table with the columns x, y, z and gene. The sample ID defaults to this dataset's name unless overridden below."/>
-                <param name="filterqc" type="data" format="csv" label="Mask filter QC table" help="QC table produced by mask filtering."/>
-                <param name="segmentation_method" type="select" label="Segmentation method" help="Recorded in the QC table and used by MultiQC to group reports.">
-                    <option value="cellpose" selected="true">Cellpose</option>
-                    <option value="mesmer">Mesmer</option>
-                    <option value="stardist">StarDist</option>
-                    <option value="ilastik">ilastik</option>
-                </param>
-                <param name="sample_id" type="text" optional="true" label="Sample ID" help="Defaults to the name of the spot table dataset."/>
-            </when>
-            <when value="png_overview">
-                <param name="png_overview" type="data" format="png" multiple="true" label="Crop overview images" help="Stacked vertically into one composite overview image, each labeled with its file name."/>
-            </when>
-        </conditional>
+        <param name="cellxgene" type="data" format="csv" label="Cell-by-gene table"/>
+        <param name="spots" type="data" format="tabular" label="Spot table" help="Tab-separated table with the columns x, y, z and gene. The sample ID defaults to this dataset's name unless overridden below."/>
+        <param name="filterqc" type="data" format="csv" label="Mask filter QC table" help="QC table produced by mask filtering."/>
+        <param name="segmentation_method" type="select" label="Segmentation method" help="Recorded in the QC table and used by MultiQC to group reports.">
+            <option value="cellpose" selected="true">Cellpose</option>
+            <option value="mesmer">Mesmer</option>
+            <option value="stardist">StarDist</option>
+            <option value="ilastik">ilastik</option>
+        </param>
+        <param name="sample_id" type="text" optional="true" label="Sample ID" help="Defaults to the name of the spot table dataset."/>
     </inputs>
     <outputs>
-        <data name="output" format="tabular" label="${tool.name} on ${on_string} (QC table)">
-            <filter>mode["mode_select"] == "qc_table"</filter>
-        </data>
-        <data name="overview" format="png" label="${tool.name} on ${on_string} (overview)">
-            <filter>mode["mode_select"] == "png_overview"</filter>
-        </data>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string} (QC table)"/>
     </outputs>
     <tests>
         <!-- QC summary of a spot assignment -->
         <test>
-            <conditional name="mode">
-                <param name="mode_select" value="qc_table"/>
-                <param name="cellxgene" value="res_cellxgene.csv"/>
-                <param name="spots" value="spots.txt"/>
-                <param name="filterqc" value="filterqc.csv"/>
-                <param name="segmentation_method" value="cellpose"/>
-                <param name="sample_id" value="sample1"/>
-            </conditional>
+            <param name="cellxgene" value="res_cellxgene.csv"/>
+            <param name="spots" value="spots.txt"/>
+            <param name="filterqc" value="filterqc.csv"/>
+            <param name="segmentation_method" value="cellpose"/>
+            <param name="sample_id" value="sample1"/>
             <output name="output" ftype="tabular" value="res_spot_qc.tsv"/>
         </test>
         <!-- Sample ID defaults to the spot table dataset name -->
         <test>
-            <conditional name="mode">
-                <param name="mode_select" value="qc_table"/>
-                <param name="cellxgene" value="res_cellxgene.csv"/>
-                <param name="spots" value="spots.txt"/>
-                <param name="filterqc" value="filterqc.csv"/>
-                <param name="segmentation_method" value="cellpose"/>
-            </conditional>
+            <param name="cellxgene" value="res_cellxgene.csv"/>
+            <param name="spots" value="spots.txt"/>
+            <param name="filterqc" value="filterqc.csv"/>
+            <param name="segmentation_method" value="cellpose"/>
             <output name="output" ftype="tabular">
                 <assert_contents>
                     <has_line line="spots_cellpose&#9;cellpose&#9;3&#9;2863.67&#9;2512&#9;38.0&#9;114&#9;4.54&#9;0&#9;3&#9;1&#9;0"/>
-                </assert_contents>
-            </output>
-        </test>
-        <!-- Compose crop overviews (structural assertions: annotation text is pillow-version dependent) -->
-        <test>
-            <conditional name="mode">
-                <param name="mode_select" value="png_overview"/>
-                <param name="png_overview" value="nuc_sample1_crop1.png,nuc_sample1_crop2.png"/>
-            </conditional>
-            <output name="overview" ftype="png">
-                <assert_contents>
-                    <has_image_width width="150"/>
-                    <has_image_height height="200"/>
                 </assert_contents>
             </output>
         </test>
@@ -132,18 +84,12 @@
 
         **Molecular Cartography QC**
 
-        Two modes:
-
-        **Summarize spot assignment** produces one QC table row per sample with the total
-        number of cells, average cell area, total and duplicated spots, the number and
-        percentage of spots assigned to cells, and the mask filter statistics (total,
-        below-minimum and above-maximum labels). The table is shaped for the MultiQC
-        Molecular Cartography module. Rows whose gene is marked `Duplicated` are counted
-        separately and excluded from the assignment percentages.
-
-        **Compose crop overview image** stacks the given crop overview images vertically
-        into a single composite PNG, each tile annotated with its file name. Use it to
-        visually inspect the training crops of a sample.
+        Produces one QC table row per sample with the total number of cells, average cell
+        area, total and duplicated spots, the number and percentage of spots assigned to
+        cells, and the mask filter statistics (total, below-minimum and above-maximum
+        labels). The table is shaped for the MultiQC Molecular Cartography module. Rows
+        whose gene is marked `Duplicated` are counted separately and excluded from the
+        assignment percentages.
 
     ]]></help>
     <citations>

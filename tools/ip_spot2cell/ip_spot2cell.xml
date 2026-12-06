@@ -32,26 +32,47 @@
         --cell_mask '$cell_mask'
         --output '$output'
 
+        #if $output_annotated_spots
+            --annotated_spots '$annotated_spots'
+        #end if
+
     ]]></command>
     <inputs>
         <param name="spot_table" type="data" format="tabular" label="Spot table" help="Tab-separated table with the columns x, y, z (pixel coordinates) and gene. Rows whose gene is marked `Duplicated` (e.g. by mindagap duplicate marking) are excluded from the counts."/>
         <param name="cell_mask" type="data" format="tiff" label="Cell segmentation mask" help="Labeled mask of the same field of view; spot coordinates are used as pixel indices into this mask."/>
+        <param name="output_annotated_spots" type="boolean" checked="false" truevalue="true" falsevalue="false" label="Annotate spots with cell assignments" help="Also output the spot table annotated with cell assignments."/>
     </inputs>
     <outputs>
         <data name="output" format="csv" label="${tool.name} on ${on_string}"/>
+        <data name="annotated_spots" format="tabular" label="${tool.name} on ${on_string} (annotated spots)">
+            <filter>output_annotated_spots</filter>
+        </data>
     </outputs>
     <tests>
         <!-- Assign spots of a Molecular Cartography table to cells of a synthetic mask -->
-        <test>
+        <test expect_num_outputs="1">
             <param name="spot_table" value="spots.txt"/>
             <param name="cell_mask" value="mask.tiff"/>
             <output name="output" ftype="csv" value="res_cellxgene.csv"/>
         </test>
         <!-- Duplicated rows are excluded from the counts -->
-        <test>
+        <test expect_num_outputs="1">
             <param name="spot_table" value="spots_dup.txt"/>
             <param name="cell_mask" value="mask.tiff"/>
             <output name="output" ftype="csv" value="res_cellxgene_dup.csv"/>
+        </test>
+        <!-- Spot table annotated with cell assignments -->
+        <test expect_num_outputs="2">
+            <param name="spot_table" value="spots.txt"/>
+            <param name="cell_mask" value="mask.tiff"/>
+            <param name="output_annotated_spots" value="true"/>
+            <output name="output" ftype="csv" value="res_cellxgene.csv"/>
+            <output name="annotated_spots" ftype="tabular" value="res_annotated_spots.tsv">
+                <assert_contents>
+                    <has_line line="x&#9;y&#9;z&#9;gene&#9;cell_id"/>
+                    <has_line line="96&#9;122&#9;12&#9;Nppa&#9;1"/>
+                </assert_contents>
+            </output>
         </test>
     </tests>
     <help><![CDATA[
@@ -66,6 +87,9 @@
         Spots whose gene is marked `Duplicated` are ignored. Cells with no assigned spots
         are kept with zero counts; spots outside all cells are counted under the background
         label 0, which is filtered from the output.
+
+        Optionally, the spot table is output with the cell label at each spot position
+        added as a `cell_id` column (0 = spot outside all cells; duplicated rows excluded).
 
         The spot table must be tab-separated with the columns *x*, *y*, *z*, *gene*
         (extra columns are ignored). Spot coordinates are pixel indices into the mask, so

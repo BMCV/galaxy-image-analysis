@@ -55,6 +55,10 @@ def assign_spots2cell(spot_table, cell_mask):
     # Exclude any rows that contain Duplicated in the gene column from spot_table
     spot_table = spot_table[~spot_table["gene"].str.contains("Duplicated")]
 
+    # Track the cell ID at each (remaining) spot position, so the same mask
+    # lookup can be reused for annotating the spot table (Galaxy-compatible change)
+    cell_ids = []
+
     # Iterate over each row in the grouped DataFrame
     for index, row in spot_table.iterrows():
         # Get the x and y positions and gene
@@ -64,6 +68,7 @@ def assign_spots2cell(spot_table, cell_mask):
 
         # Get the cell ID from the labeled mask
         cell_id = cell_mask[y, x]
+        cell_ids.append(cell_id)
 
         # If the cell ID is not in the dictionary, add it
         if cell_id not in gene_counts:
@@ -103,8 +108,17 @@ def assign_spots2cell(spot_table, cell_mask):
     background = gene_counts_df[gene_counts_df["CellID"] == 0]
     gene_counts_df = gene_counts_df[gene_counts_df["CellID"] != 0]
 
-    # Return both gene_counts_df and background
-    return gene_counts_df, background
+    # Return both gene_counts_df, background and the per-spot cell IDs
+    return gene_counts_df, background, cell_ids
+
+
+def annotate_spots(spot_table, cell_ids, output_path):
+    # Write the spot table (duplicated rows excluded) with the cell ID at each
+    # spot position added as a column; 0 marks spots outside all cells
+    spot_table = spot_table[~spot_table["gene"].str.contains("Duplicated")]
+    annotated = spot_table[["x", "y", "z", "gene"]].copy()
+    annotated["cell_id"] = cell_ids
+    annotated.to_csv(output_path, sep="\t", header=True, index=False)
 
 
 if __name__ == "__main__":
@@ -113,6 +127,7 @@ if __name__ == "__main__":
     parser.add_argument("-s", "--spot_table", help="Spot table to project.")
     parser.add_argument("-c", "--cell_mask", help="Sample ID.")
     parser.add_argument("--output", type=str, help="Output path")
+    parser.add_argument("--annotated_spots", type=str, help="Output path for the spot table annotated with cell assignments.")
     parser.add_argument("--version", action="version", version="0.1.0")
 
     args = parser.parse_args()
@@ -124,6 +139,10 @@ if __name__ == "__main__":
 
     cell_mask = tiff.imread(args.cell_mask)
 
-    gene_counts_df, background = assign_spots2cell(spot_data, cell_mask)
+    gene_counts_df, background, cell_ids = assign_spots2cell(spot_data, cell_mask)
 
     gene_counts_df.to_csv(args.output, sep=",", header=True, index=False)
+
+    ## Optionally write the spot table annotated with cell assignments
+    if args.annotated_spots:
+        annotate_spots(spot_data, cell_ids, args.annotated_spots)
