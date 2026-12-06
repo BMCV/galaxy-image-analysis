@@ -7,6 +7,7 @@
 ## and optionally draw random non-overlapping crops for training.
 
 import argparse
+import ast
 import os
 import pathlib
 import random
@@ -54,6 +55,16 @@ def select_crops(im_nuc, crop_size, crop_amount, nonzero_fraction):
     return crops
 
 
+def load_crops_from_summary(path):
+    """Read crop coordinates from a previously written crop summary (a dict
+    literal mapping {stem}_cropN to [(h_up, h_down), (w_lt, w_rt)]) so crops
+    can be reproduced deterministically — e.g. to export the same tiles as
+    HDF5 for ilastik training and as TIFF for QC."""
+    with open(path) as handle:
+        indices = ast.literal_eval(handle.read().strip())
+    return [tuple(coords) for coords in indices.values()]
+
+
 def write_crop_summary(crops, output_dir, im_stem):
     # Export the indices to a text file to track the cropped regions
     indices = {}
@@ -64,7 +75,7 @@ def write_crop_summary(crops, output_dir, im_stem):
     summary.close()
 
 
-def export_hdf5(input_path, output_dir, num_channels, nuclei_index, crop, crop_size, crop_amount, nonzero_fraction):
+def export_hdf5(input_path, output_dir, num_channels, nuclei_index, crop, crop_size, crop_amount, nonzero_fraction, crops=None):
     """Export a large ome.tiff image as an hdf5 image in the zyxc layout ilastik
     expects, and optionally draw random non-overlapping crops from it for
     training a pixel classification or multicut model (adapted from the
@@ -124,7 +135,7 @@ def export_hdf5(input_path, output_dir, num_channels, nuclei_index, crop, crop_s
     print("Finished exporting image")
 
     # Optional to crop out regions for ilastik training
-    if crop:
+    if crops is None and crop:
         # Get the 0-based index of the nuclei channel (user-facing 1-based indexing)
         nuclei_index = nuclei_index - 1
         # Read back the exported image
@@ -133,7 +144,12 @@ def export_hdf5(input_path, output_dir, num_channels, nuclei_index, crop, crop_s
         im = full_h5[str(im_stem)][:, :, :, :]
         # Draw the crops
         crops = select_crops(im_nuc, crop_size, crop_amount, nonzero_fraction)
-        # Export the image to hdf5
+        full_h5.close()
+    if crops is not None:
+        # Read back the exported image
+        full_h5 = h5py.File(pathlib.Path(os.path.join(output_dir, h5_name)), "r")
+        im = full_h5[str(im_stem)][:, :, :, :]
+        # Export the crops to hdf5
         for count, ((h_up, h_down), (w_lt, w_rt)) in enumerate(crops, start=1):
             crop_name = pathlib.Path(os.path.join(output_dir, (im_stem + "_crop" + str(count) + ".hdf5")))
             print("Writing " + crop_name.stem + ".hdf5...")
@@ -146,7 +162,7 @@ def export_hdf5(input_path, output_dir, num_channels, nuclei_index, crop, crop_s
         write_crop_summary(crops, output_dir, im_stem)
 
 
-def export_tiff(input_path, output_dir, overview_path, nuclei_index, crop, crop_size, crop_amount, nonzero_fraction):
+def export_tiff(input_path, output_dir, overview_path, nuclei_index, crop, crop_size, crop_amount, nonzero_fraction, crops=None):
     """Draw random non-overlapping crops from the image stack as TIFF images
     (all channels) and create an overview PNG with the crop regions outlined
     and numbered (adapted from the labsyspharm/mcmicro-ilastik code)."""
@@ -164,12 +180,12 @@ def export_tiff(input_path, output_dir, overview_path, nuclei_index, crop, crop_
     if len(tiff_image.shape) == 2:
         tiff_image = np.expand_dims(tiff_image, axis=0)
 
-    crops = []
-    if crop:
+    if crops is None and crop:
         # Get the 0-based index of the nuclei channel (user-facing 1-based indexing)
         im_nuc = tiff_image[nuclei_index - 1]
         # Draw the crops
         crops = select_crops(im_nuc, crop_size, crop_amount, nonzero_fraction)
+    crops = crops or []
 
     ## Create a plot with all crop regions highlighted on the full image for easier selection
     # Create a maximum projection of the channels in tiff_image
@@ -199,7 +215,7 @@ def export_tiff(input_path, output_dir, overview_path, nuclei_index, crop, crop_
     # so the format cannot be inferred from the file name
     plt.savefig(overview_path, format="png", dpi=300)
 
-    if crop:
+    if crops:
         write_crop_summary(crops, output_dir, im_stem)
 
 
@@ -215,6 +231,7 @@ if __name__ == "__main__":
     parser.add_argument("--nuclei_index", type=int, default=1, help="1-based index of the nuclei channel.")
     parser.add_argument("--crop", action="store_true", default=False)
     parser.add_argument("--no-crop", dest="crop", action="store_false")
+    parser.add_argument("--crop_summary", default=None, help="Crop summary from a previous run; crops are drawn at exactly these coordinates (deterministic) instead of at random.")
     parser.add_argument("--crop_size", type=int, nargs=2, help="Crop size X and Y in pixels.")
     parser.add_argument("--crop_amount", type=int, help="Number of non-overlapping crops to draw.")
     parser.add_argument("--nonzero_fraction", type=float, help="Minimum fraction of pixels above the Otsu threshold of the nuclei channel.")
@@ -223,6 +240,10 @@ if __name__ == "__main__":
 
     # Run script
     st = time.time()
+    # Reuse crop coordinates from a summary when given (deterministic crops)
+    crops = load_crops_from_summary(args.crop_summary) if args.crop_summary else None
+    if crops is not None:
+        args.crop = True
     if args.format == "hdf5":
         export_hdf5(
             args.input,
@@ -233,6 +254,7 @@ if __name__ == "__main__":
             args.crop_size,
             args.crop_amount,
             args.nonzero_fraction,
+            crops,
         )
     else:
         export_tiff(
@@ -244,6 +266,7 @@ if __name__ == "__main__":
             args.crop_size,
             args.crop_amount,
             args.nonzero_fraction,
+            crops,
         )
     rt = time.time() - st
     print(f"Script finished in {rt // 60:.0f}m {rt % 60:.0f}s")
