@@ -1,0 +1,74 @@
+<tool id="ip_stack_channels" name="Stack channels into OME-TIFF" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+    <description>nuclear and membrane stain images (molkart)</description>
+    <macros>
+        <import>creators.xml</import>
+        <import>tests.xml</import>
+        <token name="@TOOL_VERSION@">0.1.0</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+    <creator>
+        <expand macro="creators/bmcv"/>
+    </creator>
+    <edam_operations>
+        <edam_operation>operation_3443</edam_operation>
+    </edam_operations>
+    <xrefs>
+        <xref type="bio.tools">galaxy_image_analysis</xref>
+    </xrefs>
+    <requirements>
+        <requirement type="package" version="0.1.0">molkart-stack</requirement>
+        <container type="docker">ghcr.io/schapirolabor/molkart-local:v0.0.4</container>
+    </requirements>
+    <required_files>
+        <include type="literal" path="ip_stack_channels.py"/>
+    </required_files>
+    <version_command><![CDATA[python '$__tool_directory__/ip_stack_channels.py' --version]]></version_command>
+    <command detect_errors="aggressive"><![CDATA[
+
+        python '$__tool_directory__/ip_stack_channels.py'
+
+        --input '$nuclear' '$membrane'
+        --output stack.ome.tiff
+
+        && mv stack.ome.tiff '$output'
+
+    ]]></command>
+    <inputs>
+        <param name="nuclear" type="data" format="tiff" label="Nuclear stain image"/>
+        <param name="membrane" type="data" format="tiff" label="Membrane stain image"/>
+    </inputs>
+    <outputs>
+        <data name="output" format="ome.tiff" label="${tool.name} on ${on_string}"/>
+    </outputs>
+    <tests>
+        <!-- Stack a nuclear and a membrane stain image into a 2-channel OME-TIFF -->
+        <test>
+            <param name="nuclear" value="nuclear.tiff"/>
+            <param name="membrane" value="membrane.tiff"/>
+            <output name="output" ftype="ome.tiff">
+                <assert_contents>
+                    <has_image_width width="360"/>
+                    <has_image_height height="360"/>
+                    <has_image_depth depth="1"/>
+                    <has_image_channels channels="2"/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+    <help><![CDATA[
+
+        **Stacks nuclear and membrane stain images into a multi-channel OME-TIFF**
+
+        Combines two greyscale stain images of the same field of view into a single
+        2-channel image (nuclear = channel 1, membrane = channel 2), written as a tiled,
+        pyramidal OME-TIFF. This is the input format expected by multi-channel
+        segmentation in Molecular Cartography analysis.
+
+        The two inputs must have identical XY dimensions and correspond to the same
+        sample. The output pixel size metadata is 0.138 µm.
+
+    ]]></help>
+    <citations>
+        <citation type="doi">10.5281/zenodo.10650749</citation>
+    </citations>
+</tool>

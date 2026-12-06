@@ -1,0 +1,78 @@
+<tool id="ip_spot2cell" name="Assign spots to cells" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+    <description>cell-by-gene counts from a spot table and a cell mask (molkart)</description>
+    <macros>
+        <import>creators.xml</import>
+        <token name="@TOOL_VERSION@">0.1.0</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+    <creator>
+        <expand macro="creators/bmcv"/>
+    </creator>
+    <edam_operations>
+        <edam_operation>operation_0362</edam_operation>
+    </edam_operations>
+    <xrefs>
+        <xref type="bio.tools">galaxy_image_analysis</xref>
+    </xrefs>
+    <requirements>
+        <requirement type="package" version="1.24">numpy</requirement>
+        <requirement type="package" version="0.20">scikit-image</requirement>
+        <requirement type="package" version="2.0">pandas</requirement>
+        <requirement type="package" version="2023.7.10">tifffile</requirement>
+    </requirements>
+    <required_files>
+        <include type="literal" path="ip_spot2cell.py"/>
+    </required_files>
+    <version_command><![CDATA[python '$__tool_directory__/ip_spot2cell.py' --version]]></version_command>
+    <command detect_errors="aggressive"><![CDATA[
+
+        python '$__tool_directory__/ip_spot2cell.py'
+
+        --spot_table '$spot_table'
+        --cell_mask '$cell_mask'
+        --output '$output'
+
+    ]]></command>
+    <inputs>
+        <param name="spot_table" type="data" format="tabular" label="Spot table" help="Tab-separated table with the columns x, y, z (pixel coordinates) and gene. Rows whose gene is marked `Duplicated` (e.g. by mindagap duplicate marking) are excluded from the counts."/>
+        <param name="cell_mask" type="data" format="tiff" label="Cell segmentation mask" help="Labeled mask of the same field of view; spot coordinates are used as pixel indices into this mask."/>
+    </inputs>
+    <outputs>
+        <data name="output" format="csv" label="${tool.name} on ${on_string}"/>
+    </outputs>
+    <tests>
+        <!-- Assign spots of a Molecular Cartography table to cells of a synthetic mask -->
+        <test>
+            <param name="spot_table" value="spots.txt"/>
+            <param name="cell_mask" value="mask.tiff"/>
+            <output name="output" ftype="csv" value="res_cellxgene.csv"/>
+        </test>
+        <!-- Duplicated rows are excluded from the counts -->
+        <test>
+            <param name="spot_table" value="spots_dup.txt"/>
+            <param name="cell_mask" value="mask.tiff"/>
+            <output name="output" ftype="csv" value="res_cellxgene_dup.csv"/>
+        </test>
+    </tests>
+    <help><![CDATA[
+
+        **Assigns spots to cells and counts genes per cell**
+
+        Reads a spot table (transcript coordinates and gene names) and a cell segmentation
+        mask of the same field of view, looks up the cell label at each spot position, and
+        produces a cell-by-gene count matrix with per-cell morphological properties
+        (centroid, area, axis lengths, eccentricity, solidity, extent, orientation).
+
+        Spots whose gene is marked `Duplicated` are ignored. Cells with no assigned spots
+        are kept with zero counts; spots outside all cells are counted under the background
+        label 0, which is filtered from the output.
+
+        The spot table must be tab-separated with the columns *x*, *y*, *z*, *gene*
+        (extra columns are ignored). Spot coordinates are pixel indices into the mask, so
+        both inputs must share the same coordinate system and image size.
+
+    ]]></help>
+    <citations>
+        <citation type="doi">10.5281/zenodo.10650749</citation>
+    </citations>
+</tool>

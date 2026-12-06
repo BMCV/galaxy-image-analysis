@@ -1,0 +1,2 @@
+sample_id	segmentation_method	total_cells	avg_area	total_spots	spot_assign_per_cell	spot_assign_total	spot_assign_percent	duplicated_total	labels_total	labels_below_thresh	labels_above_thresh
+sample1_cellpose	cellpose	3	2863.67	2512	38.0	114	4.54	0	3	1	0

@@ -1,0 +1,82 @@
+<tool id="ip_clahe" name="Apply CLAHE to image" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+    <description>contrast-limited adaptive histogram equalization (molkart)</description>
+    <macros>
+        <import>creators.xml</import>
+        <import>tests.xml</import>
+        <token name="@TOOL_VERSION@">0.1.0</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+    <creator>
+        <expand macro="creators/bmcv"/>
+    </creator>
+    <edam_operations>
+        <edam_operation>operation_3443</edam_operation>
+    </edam_operations>
+    <xrefs>
+        <xref type="bio.tools">galaxy_image_analysis</xref>
+    </xrefs>
+    <requirements>
+        <requirement type="package" version="1.24">numpy</requirement>
+        <requirement type="package" version="0.20">scikit-image</requirement>
+        <requirement type="package" version="2023.7.10">tifffile</requirement>
+        <requirement type="package" version="2.16">zarr</requirement>
+        <requirement type="package" version="0.5.3">ome-types</requirement>
+        <requirement type="package" version="3.10">python</requirement>
+    </requirements>
+    <required_files>
+        <include type="literal" path="ip_clahe.py"/>
+    </required_files>
+    <version_command><![CDATA[python '$__tool_directory__/ip_clahe.py' --version]]></version_command>
+    <command detect_errors="aggressive"><![CDATA[
+
+        python '$__tool_directory__/ip_clahe.py'
+
+        --input '$input'
+        --output '$output'
+        --cliplimit '$cliplimit'
+        --kernel '$kernel'
+        --nbins '$nbins'
+        --tile-size '$pyramid_tile'
+        --pixel-size '$pixel_size'
+
+    ]]></command>
+    <inputs>
+        <param name="input" type="data" format="tiff" label="Input image"/>
+        <param name="cliplimit" type="float" value="0.01" min="0" label="Clip limit" help="Clipping limit for the adaptive histogram equalization. Higher values increase local contrast enhancement."/>
+        <param name="kernel" type="integer" value="25" min="1" label="Kernel size" help="Size of the contextual regions (in pixels) used by the equalization."/>
+        <param name="nbins" type="integer" value="256" min="2" label="Number of bins" help="Number of histogram bins used by the equalization."/>
+        <param name="pyramid_tile" type="integer" value="1072" min="16" label="Pyramid tile size" help="Tile size of the output OME-TIFF pyramid. Must be divisible by 16."/>
+        <param name="pixel_size" type="float" value="0.138" min="0" label="Pixel size (µm)" help="Physical pixel size written to the output metadata. Also used for the output resolution tags."/>
+    </inputs>
+    <outputs>
+        <data name="output" format="ome.tiff" label="${tool.name} on ${on_string}"/>
+    </outputs>
+    <tests>
+        <!-- Equalize a 16-bit nuclear stain image -->
+        <test>
+            <param name="input" value="nuclear.tiff"/>
+            <param name="cliplimit" value="0.01"/>
+            <param name="kernel" value="25"/>
+            <param name="nbins" value="256"/>
+            <param name="pyramid_tile" value="368"/>
+            <expand macro="tests/intensity_image_diff" name="output" value="res_nuclear_clahe.tiff" ftype="ome.tiff" eps="0.05"/>
+        </test>
+    </tests>
+    <help><![CDATA[
+
+        **Applies contrast-limited adaptive histogram equalization (CLAHE)**
+
+        Enhances local contrast in an image by equalizing the histogram of contextual regions,
+        with a clip limit that prevents over-amplification of noise. This is used in
+        Molecular Cartography analysis to improve the visibility of dim structures before
+        segmentation.
+
+        The input is converted to 16-bit; the output is a tiled, pyramidal OME-TIFF with the
+        physical pixel size recorded in its metadata. The **pyramid tile size** must be
+        divisible by 16.
+
+    ]]></help>
+    <citations>
+        <citation type="doi">10.5281/zenodo.10650749</citation>
+    </citations>
+</tool>

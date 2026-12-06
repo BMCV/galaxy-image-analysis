@@ -1,0 +1,117 @@
+<tool id="ip_mindagap_duplicate_finder" name="Mark duplicate spots in spot table" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+    <description>with mindagap duplicate_finder (Molecular Cartography spot tables)</description>
+    <macros>
+        <import>creators.xml</import>
+        <token name="@TOOL_VERSION@">0.0.2</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+    <creator>
+        <expand macro="creators/bmcv"/>
+    </creator>
+    <edam_operations>
+        <edam_operation>operation_0362</edam_operation>
+    </edam_operations>
+    <xrefs>
+        <xref type="bio.tools">galaxy_image_analysis</xref>
+    </xrefs>
+    <requirements>
+        <requirement type="package" version="@TOOL_VERSION@">mindagap</requirement>
+    </requirements>
+    <required_files>
+        <include type="literal" path="ip_mindagap_duplicate_finder.xml"/>
+    </required_files>
+    <command detect_errors="aggressive"><![CDATA[
+
+        cp '$spot_table' input.txt
+
+        && duplicate_finder.py input.txt
+        '$xtilesize'
+        #if $ytilesize
+            '$ytilesize'
+        #else
+            '$xtilesize'
+        #end if
+
+        #if $advanced.options == "yes"
+            '$advanced.windowsize'
+            '$advanced.maxfreq'
+            '$advanced.min_mode'
+        #end if
+
+        && mv input_markedDups.txt '$output'
+
+    ]]></command>
+    <inputs>
+        <param name="spot_table" type="data" format="tabular" label="Spot table" help="Tab-separated spot table with four columns: x, y, z (pixel coordinates), and gene name. Columns beyond the fourth are ignored."/>
+        <param name="xtilesize" type="integer" value="2144" min="1" label="X tile size" help="Distance between gridlines on the X axis, in pixels. Duplicates are searched around gridlines at multiples of this distance."/>
+        <param name="ytilesize" type="integer" min="1" optional="true" label="Y tile size" help="Distance between gridlines on the Y axis, in pixels. If left empty, the X tile size is used."/>
+        <conditional name="advanced">
+            <param name="options" type="select" label="Advanced duplicate detection options">
+                <option value="no" selected="true">Use defaults</option>
+                <option value="yes">Specify search parameters</option>
+            </param>
+            <when value="no"/>
+            <when value="yes">
+                <param name="windowsize" type="integer" value="30" min="1" label="Search window size" help="Window around gridlines (to each side) in which duplicates are searched, in pixels. The maximum parallel distance between potential partners is window size minus 5."/>
+                <param name="maxfreq" type="integer" value="400" min="1" label="Maximum transcript frequency" help="Maximum transcript count of a gene used to calculate X/Y shifts. Very common genes are excluded from shift estimation."/>
+                <param name="min_mode" type="integer" value="10" min="1" label="Minimum shift occurrences" help="Minimum number of occurrences of a similar XYZ shift to consider it valid."/>
+            </when>
+        </conditional>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string}"/>
+    </outputs>
+    <tests>
+        <!-- Mark duplicates in a spot table around a 90 px grid -->
+        <test>
+            <param name="spot_table" value="spots.txt"/>
+            <param name="xtilesize" value="90"/>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines n="2512"/>
+                    <has_n_columns n="4"/>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- Explicit Y tile size and advanced options -->
+        <test>
+            <param name="spot_table" value="spots.txt"/>
+            <param name="xtilesize" value="90"/>
+            <param name="ytilesize" value="120"/>
+            <conditional name="advanced">
+                <param name="options" value="yes"/>
+                <param name="windowsize" value="20"/>
+                <param name="maxfreq" value="300"/>
+                <param name="min_mode" value="5"/>
+            </conditional>
+            <output name="output" ftype="tabular">
+                <assert_contents>
+                    <has_n_lines n="2512"/>
+                    <has_n_columns n="4"/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+    <help>
+
+        **Marks duplicated spots in a spot table**
+
+        Molecular Cartography images are acquired as tile grids. Transcripts that lie within the
+        search window around a gridline may be captured by both neighboring tiles, producing
+        duplicate spot entries. This tool identifies such duplicates based on the characteristic
+        XYZ shift between tile-overlapping pairs and marks them by replacing the gene name with
+        `Duplicated`.
+
+        The input is a tab-separated spot table with the columns *x*, *y*, *z* (pixel coordinates)
+        and *gene*; extra columns are ignored. The output table has the same rows and order as the
+        input, with duplicates marked. Downstream spot-to-cell assignment can then exclude or
+        account for the marked rows.
+
+        The **tile sizes** must match the acquisition grid of the corresponding images (typically
+        2144 pixels for Molecular Cartography data).
+
+    </help>
+    <citations>
+        <citation type="doi">10.5281/zenodo.10650749</citation>
+    </citations>
+</tool>

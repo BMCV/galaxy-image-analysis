@@ -1,0 +1,71 @@
+<tool id="ip_anndata_create" name="Create anndata object" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+    <description>from a cell-by-gene table (molkart)</description>
+    <macros>
+        <import>creators.xml</import>
+        <token name="@TOOL_VERSION@">0.1.0</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+    <creator>
+        <expand macro="creators/bmcv"/>
+    </creator>
+    <edam_operations>
+        <edam_operation>operation_3463</edam_operation>
+    </edam_operations>
+    <xrefs>
+        <xref type="bio.tools">galaxy_image_analysis</xref>
+        <xref type="bio.tools">anndata</xref>
+    </xrefs>
+    <requirements>
+        <requirement type="package" version="1.24">numpy</requirement>
+        <requirement type="package" version="2.0">pandas</requirement>
+        <requirement type="package" version="1.11">scipy</requirement>
+        <requirement type="package" version="0.10">anndata</requirement>
+    </requirements>
+    <required_files>
+        <include type="literal" path="ip_anndata_create.py"/>
+    </required_files>
+    <version_command><![CDATA[python '$__tool_directory__/ip_anndata_create.py' --version]]></version_command>
+    <command detect_errors="aggressive"><![CDATA[
+
+        python '$__tool_directory__/ip_anndata_create.py'
+
+        --input '$cellxgene'
+        --spatial_cols $spatial_cols
+        --output '$output'
+
+    ]]></command>
+    <inputs>
+        <param name="cellxgene" type="data" format="csv" label="Cell-by-gene count table" help="CSV with one row per cell, gene count columns first, followed by metadata columns (e.g. X_centroid, Y_centroid, Area). All columns from the first spatial column onward are treated as cell metadata."/>
+        <param name="spatial_cols" type="text" value="X_centroid Y_centroid" label="Spatial coordinate columns" help="Names of the columns holding the X and Y cell coordinates. They mark the start of the metadata block and are stored in `obsm['spatial']`."/>
+    </inputs>
+    <outputs>
+        <data name="output" format="h5ad" label="${tool.name} on ${on_string}"/>
+    </outputs>
+    <tests>
+        <!-- Convert a molkart cell-by-gene table to anndata -->
+        <test>
+            <param name="cellxgene" value="res_cellxgene.csv"/>
+            <param name="spatial_cols" value="X_centroid Y_centroid"/>
+            <output name="output" ftype="h5ad" value="res_anndata.adata"/>
+        </test>
+    </tests>
+    <help><![CDATA[
+
+        **Creates an anndata object from a cell-by-gene table**
+
+        Reads a cell-by-gene count matrix (as produced by spot-to-cell assignment), builds
+        an `anndata.AnnData` object with the gene counts as a sparse matrix, the cell
+        coordinates in `obsm['spatial']`, and all remaining columns (from the first spatial
+        column onward) as cell metadata in `obs`. Observation names are set to
+        `Cell_0`, `Cell_1`, ...
+
+        The count columns are all columns before the first spatial column; everything from
+        the first spatial column to the end of the table is metadata. The output is written
+        in the HDF5-based `.h5ad` format.
+
+    ]]></help>
+    <citations>
+        <citation type="doi">10.5281/zenodo.10650749</citation>
+        <citation type="doi">10.1101/2021.12.16.473007</citation>
+    </citations>
+</tool>
