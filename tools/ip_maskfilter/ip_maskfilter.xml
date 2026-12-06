@@ -1,0 +1,87 @@
+<tool id="ip_maskfilter" name="Filter segmentation mask" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+    <description>by object area</description>
+    <macros>
+        <import>creators.xml</import>
+        <import>tests.xml</import>
+        <token name="@TOOL_VERSION@">0.1.0</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+    <creator>
+        <expand macro="creators/bmcv"/>
+    </creator>
+    <edam_operations>
+        <edam_operation>operation_3443</edam_operation>
+    </edam_operations>
+    <xrefs>
+        <xref type="bio.tools">galaxy_image_analysis</xref>
+    </xrefs>
+    <requirements>
+        <requirement type="package" version="1.24">numpy</requirement>
+        <requirement type="package" version="0.20">scikit-image</requirement>
+        <requirement type="package" version="2.0">pandas</requirement>
+    </requirements>
+    <required_files>
+        <include type="literal" path="ip_maskfilter.py"/>
+    </required_files>
+    <version_command><![CDATA[python '$__tool_directory__/ip_maskfilter.py' --version]]></version_command>
+    <command detect_errors="aggressive"><![CDATA[
+
+        python '$__tool_directory__/ip_maskfilter.py'
+
+        --input '$mask'
+        --output output.tif
+
+        #if $min_area
+            --min_area '$min_area'
+        #end if
+
+        #if $max_area
+            --max_area '$max_area'
+        #end if
+
+        && mv output.tif '$filtered_mask'
+        && mv output.csv '$filter_qc'
+
+    ]]></command>
+    <inputs>
+        <param name="mask" type="data" format="tiff" label="Segmentation mask"/>
+        <param name="min_area" type="integer" min="0" optional="true" label="Minimum object area (px)" help="Objects smaller than this area are removed. Leave empty for no lower threshold."/>
+        <param name="max_area" type="integer" min="0" optional="true" label="Maximum object area (px)" help="Objects larger than this area are removed. Leave empty for no upper threshold."/>
+    </inputs>
+    <outputs>
+        <data name="filtered_mask" format="tiff" label="${tool.name} on ${on_string} (filtered mask)"/>
+        <data name="filter_qc" format="csv" label="${tool.name} on ${on_string} (filter QC)"/>
+    </outputs>
+    <tests>
+        <!-- Remove objects below 100 px -->
+        <test>
+            <param name="mask" value="mask.tiff"/>
+            <param name="min_area" value="100"/>
+            <expand macro="tests/label_image_diff" name="filtered_mask" value="res_mask_min100.tif" ftype="tiff"/>
+            <output name="filter_qc" ftype="csv" value="res_mask_min100.csv"/>
+        </test>
+        <!-- No threshold: relabel only -->
+        <test>
+            <param name="mask" value="mask.tiff"/>
+            <expand macro="tests/label_image_diff" name="filtered_mask" value="res_mask_unfiltered.tif" ftype="tiff"/>
+        </test>
+    </tests>
+    <help><![CDATA[
+
+        **Filters objects in a segmentation mask by area**
+
+        Removes labeled objects (cells) smaller than the minimum and/or larger than the
+        maximum area threshold (in pixels), and relabels the remaining objects
+        consecutively. Objects are never merged or split.
+
+        The tool also reports a QC table with the number and percentage of objects below
+        and above the thresholds, and the total number of objects before filtering.
+
+        With no thresholds set, the mask is only relabeled (objects keep their relative
+        order). Background label 0 is preserved.
+
+    ]]></help>
+    <citations>
+        <citation type="doi">10.5281/zenodo.10650749</citation>
+    </citations>
+</tool>

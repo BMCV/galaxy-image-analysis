@@ -1,0 +1,100 @@
+<tool id="ip_mindagap_fill" name="Fill grid gaps in image" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+    <description>with mindagap (tile grid gap removal)</description>
+    <macros>
+        <import>creators.xml</import>
+        <token name="@TOOL_VERSION@">0.0.2</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+    <creator>
+        <expand macro="creators/bmcv"/>
+    </creator>
+    <edam_operations>
+        <edam_operation>operation_3443</edam_operation>
+    </edam_operations>
+    <xrefs>
+        <xref type="bio.tools">galaxy_image_analysis</xref>
+    </xrefs>
+    <requirements>
+        <requirement type="package" version="@TOOL_VERSION@">mindagap</requirement>
+    </requirements>
+    <required_files>
+        <include type="literal" path="ip_mindagap_fill.xml"/>
+    </required_files>
+    <command detect_errors="aggressive"><![CDATA[
+
+        cp '$input' input.tiff
+
+        && mindagap.py input.tiff
+        '$box_size'
+        '$rounds'
+        -xt '$xtilesize'
+
+        #if $ytilesize
+            -yt '$ytilesize'
+        #end if
+
+        && mv input_gridfilled.tiff '$output'
+
+    ]]></command>
+    <inputs>
+        <param name="input" type="data" format="tiff" label="Panorama image with tile gaps"/>
+        <param name="box_size" type="integer" value="3" min="1" label="Box size" help="Size of the Gaussian blur kernel used to fill the gaps, in pixels. A larger box size fills bigger gaps, but is less accurate. Must be an odd number."/>
+        <param name="rounds" type="integer" value="40" min="1" label="Number of rounds" help="Number of Gaussian blur rounds applied to the gap area. More rounds give smoother fills, but take longer."/>
+        <param name="xtilesize" type="integer" value="2144" min="1" label="X tile size" help="Distance between gridlines on the X axis, in pixels."/>
+        <param name="ytilesize" type="integer" min="1" optional="true" label="Y tile size" help="Distance between gridlines on the Y axis, in pixels. If left empty, the X tile size is used."/>
+    </inputs>
+    <outputs>
+        <data name="output" format="tiff" label="${tool.name} on ${on_string}"/>
+    </outputs>
+    <tests>
+        <!-- Fill gaps in a 16-bit nuclear stain image -->
+        <test>
+            <param name="input" value="nuclear.tiff"/>
+            <param name="box_size" value="7"/>
+            <param name="rounds" value="100"/>
+            <param name="xtilesize" value="90"/>
+            <output name="output" ftype="tiff">
+                <assert_contents>
+                    <has_image_width width="360"/>
+                    <has_image_height height="360"/>
+                    <has_image_depth depth="1"/>
+                    <has_image_channels channels="1"/>
+                </assert_contents>
+            </output>
+        </test>
+        <!-- Y tile size differs from X -->
+        <test>
+            <param name="input" value="nuclear.tiff"/>
+            <param name="box_size" value="7"/>
+            <param name="rounds" value="10"/>
+            <param name="xtilesize" value="90"/>
+            <param name="ytilesize" value="120"/>
+            <output name="output" ftype="tiff">
+                <assert_contents>
+                    <has_image_width width="360"/>
+                    <has_image_height height="360"/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+    <help><![CDATA[
+
+        **Fills grid gaps between image tiles**
+
+        Tile-scan microscopy images are acquired as tile grids that leave characteristic
+        dark gridlines between neighboring tiles. This tool fills these gaps with
+        neighbor-weighted (Gaussian blur based) values, using the
+        `mindagap <https://github.com/ViriatoII/MindaGap>`_ algorithm.
+
+        The **box size** must be an odd number; larger boxes fill wider gaps but are less accurate.
+        The **tile sizes** must match the acquisition grid of the image (e.g. 2144 pixels
+        for Molecular Cartography acquisitions).
+
+        The tool is applied to single 2D images; run it on a collection of images to process a
+        batch of samples. Z-stacked images are processed slice by slice.
+
+    ]]></help>
+    <citations>
+        <citation type="doi">10.5281/zenodo.10650749</citation>
+    </citations>
+</tool>
