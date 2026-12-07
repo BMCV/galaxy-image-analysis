@@ -49,8 +49,8 @@
           <option value="clahe" selected="True">CLAHE</option>
         </param>
         <param name="kernel_size" type="integer" optional="true" min="1" label="Kernel size" help="Size of the local context window in pixels (CLAHE only). Leave empty to use the scikit-image default." />
-        <param name="clip_limit" type="float" optional="true" min="0" label="Clip limit" help="Clipping limit for CLAHE (CLAHE only). Leave empty to use the scikit-image default (0.01)." />
-        <param name="nbins" type="integer" optional="true" min="2" label="Number of bins" help="Number of bins for the image histogram (CLAHE only). Leave empty to use the scikit-image default (256)." />
+        <param name="clip_limit" type="float" min="0" value="0.01" label="Clip limit" help="Clipping limit for CLAHE (CLAHE only)." />
+        <param name="nbins" type="integer" min="2" value="256" label="Number of bins" help="Number of bins for the image histogram (CLAHE only)." />
     </inputs>
     <outputs>
        <data format="tiff" name="output" />
