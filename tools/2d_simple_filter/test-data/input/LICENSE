@@ -1,3 +1,13 @@
+This license applies ONLY to the following sub-directories:
+
+  - ./input6_yx.zarr
+  - ./input7_zyx.zarr
+
+All other files in this repository are covered by the license in the
+top-level LICENSE.md file, unless stated otherwise.
+
+------------------------------------------------------------------------------
+
 BSD 3-Clause License
 
 Copyright (c) 2023, Tommaso Comparin
