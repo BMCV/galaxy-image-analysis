@@ -14,23 +14,9 @@ def rescale(img):
     return img / img.max() if img.max() != 0 else 1
 
 
-def clahe(img_raw, kernel_size=None, clip_limit=None, nbins=None):
-    # Only forward the parameters that were explicitly set, so that leaving a
-    # parameter empty keeps the output identical to the scikit-image defaults
-    # (Galaxy-compatible change).
-    kwargs = {}
-    if kernel_size is not None:
-        kwargs['kernel_size'] = kernel_size
-    if clip_limit is not None:
-        kwargs['clip_limit'] = clip_limit
-    if nbins is not None:
-        kwargs['nbins'] = nbins
-    return skimage.exposure.equalize_adapthist(img_raw, **kwargs)  # produces image with values in [0, 1]
-
-
 hOptions = {
     'default': lambda img_raw, **kwargs: rescale(skimage.exposure.equalize_hist(img_raw)),  # rescale needed for values to be in [0, 1]
-    'clahe': clahe,
+    'clahe': lambda img_raw, **kwargs: skimage.exposure.equalize_adapthist(img_raw, **kwargs),  # produces image with values in [0, 1]
 }
 
 if __name__ == "__main__":
