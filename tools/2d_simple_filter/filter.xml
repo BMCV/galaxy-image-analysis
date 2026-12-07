@@ -180,7 +180,7 @@
 
         python '$__tool_directory__/filter.py'
 
-        #if $input.extension == "zarr"
+        #if $setup.input.extension == "zarr"
             '$setup.input.extra_files_path/$setup.input.metadata.store_root'
         #else
             '$setup.input'
