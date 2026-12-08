@@ -21,7 +21,7 @@
     </requirements>
     <command detect_errors="aggressive">
     <![CDATA[
-    #set $neighborhood_size = "%d" % ($half_neighborhood_size.value * 2 + 1)
+    #set $neighborhood_size = "%d" % (int($half_neighborhood_size) * 2 + 1)
     /rfove
         ${area_ub}
         ${min_area_max_area_ratio_ub}
