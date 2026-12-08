@@ -5,7 +5,7 @@
         <import>validators.xml</import>
         <import>colormaps.xml</import>
         <token name="@TOOL_VERSION@">0.2.0</token>
-        <token name="@VERSION_SUFFIX@">2</token>
+        <token name="@VERSION_SUFFIX@">3</token>
         <xml name="params/intensity" tokens="name,label,value,help" token_help="">
             <section name="@NAME@" title="@LABEL@" expanded="true" help="@HELP@">
                 <param name="type" type="select" label="Type of the intensity value"
@@ -62,21 +62,12 @@
         <xref type="bio.tools">giatools</xref>
     </xrefs>
     <requirements>
-    <!--
-        We employ here a custom Docker image until https://github.com/bioconda/bioconda-containers/issues/87 gets a better solution.
-
-        The Docker image is an extension of the BioContainer for the following packages:
-
-            <requirement type="package" version="@TOOL_VERSION@">libcarna-python</requirement>
-            <requirement type="package" version="1.26.4">numpy</requirement>
-            <requirement type="package" version="4.3.2">ffmpeg</requirement>
-            <requirement type="package" version="0.7.3">giatools</requirement>
-            <requirement type="package" version="0.12.2">ome-zarr</requirement>
-            <requirement type="package" version="2.3.3">pandas</requirement>
-
-        See https://github.com/kostrykin/LibCarna-Python-Docker for details of the image.
-        -->
-        <container type="docker">docker.io/kostrykin/libcarna-python:@TOOL_VERSION@-0</container>
+        <requirement type="package" version="@TOOL_VERSION@">libcarna-python</requirement>
+        <requirement type="package" version="1.26.4">numpy</requirement>
+        <requirement type="package" version="4.3.2">ffmpeg</requirement>
+        <requirement type="package" version="0.7.3">giatools</requirement>
+        <requirement type="package" version="0.12.2">ome-zarr</requirement>
+        <requirement type="package" version="2.3.3">pandas</requirement>
     </requirements>
     <required_files>
         <include type="literal" path="render.py"/>
@@ -205,7 +196,7 @@
                 <expand macro="option/builtin_cmap_list"/>
             </param>
             <when value="custom">
-                <param name="custom" type="data" format="tabular" label="Custom color map">
+                <param name="custom" type="data" format="tsv,tabular" label="Custom color map">
                     <validator type="dataset_metadata_in_range" metadata_name="columns" min="3" message="Color map needs to have at least 3 columns."/>
                 </param>
             </when>
@@ -343,6 +334,6 @@ When using custom color maps, a tabular file with at least 3 columns must be use
 
     </help>
     <citations>
-        <citation type="doi">10.1016/j.jbiotec.2017.07.019</citation>
+        <citation type="doi">10.1186/s12859-026-06755-y</citation>
     </citations>
 </tool>
