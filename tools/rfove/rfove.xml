@@ -4,7 +4,7 @@
         <import>creators.xml</import>
         <import>tests.xml</import>
         <token name="@TOOL_VERSION@">2023.11.12</token>
-        <token name="@VERSION_SUFFIX@">2</token>
+        <token name="@VERSION_SUFFIX@">3</token>
     </macros>
     <creator>
         <expand macro="creators/bmcv"/>
@@ -17,10 +17,11 @@
     </xrefs>
     <requirements> 
         <container type="docker">docker.io/kostrykin/rfove:@TOOL_VERSION@</container>
+        <container type="singularity">ghcr.io/kostrykin/rfove-singularity:@TOOL_VERSION@</container>
     </requirements>
     <command detect_errors="aggressive">
     <![CDATA[
-    #set $neighborhood_size = "%d" % ($half_neighborhood_size.value * 2 + 1)
+    #set $neighborhood_size = "%d" % (int($half_neighborhood_size) * 2 + 1)
     /rfove
         ${area_ub}
         ${min_area_max_area_ratio_ub}
@@ -61,6 +62,7 @@
 
     </help>
     <citations>
+        <citation type="doi">10.1186/s12859-026-06755-y</citation>
         <citation type="doi">10.1016/j.imavis.2019.09.001</citation>
     </citations>
 </tool>
