@@ -7,7 +7,7 @@
 
 <img align="right" width="304" height="257" alt="ELIXIR" src="https://github.com/user-attachments/assets/39d493b1-5903-4f2f-8136-b4337dd90c34" />
 
-Galaxy Image Analysis is an ELIXIR Service for computer-based image analysis in Galaxy.
+**Galaxy Image Analysis** is an ELIXIR Service for computer-based image analysis in Galaxy.
 The goal is to provide all necessary tools to perform image analysis directly within the Galaxy platform.
 For more information, see: https://www.bioquant.uni-heidelberg.de/groups/rohr/gia
 
