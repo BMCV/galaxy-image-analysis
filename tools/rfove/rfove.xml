@@ -17,7 +17,7 @@
     </xrefs>
     <requirements> 
         <container type="docker">docker.io/kostrykin/rfove:@TOOL_VERSION@</container>
-        <container type="singularity">ghcr.io/kostrykin/rfove-singularity:@TOOL_VERSION@</container>
+        <container type="singularity">oras://ghcr.io/kostrykin/rfove-singularity:@TOOL_VERSION@</container>
     </requirements>
     <command detect_errors="aggressive">
     <![CDATA[
