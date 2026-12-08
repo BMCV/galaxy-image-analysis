@@ -62,21 +62,12 @@
         <xref type="bio.tools">giatools</xref>
     </xrefs>
     <requirements>
-    <!--
-        We directly employ the BioContainers that are built with the correct base image:
-        https://github.com/BioContainers/multi-package-containers/pull/4377
-
-            <requirement type="package" version="@TOOL_VERSION@">libcarna-python</requirement>
-            <requirement type="package" version="1.26.4">numpy</requirement>
-            <requirement type="package" version="4.3.2">ffmpeg</requirement>
-            <requirement type="package" version="0.7.3">giatools</requirement>
-            <requirement type="package" version="0.12.2">ome-zarr</requirement>
-            <requirement type="package" version="2.3.3">pandas</requirement>
-
-        -->
-        <container type="docker"></container>
-        <container type="docker">quay.io/biocontainers/mulled-v2-7719c30f6f3e5179d6d50bebb8eed79eb79898da:189ae3b3e1a1f65873dcb1eae58e9809dc233c92-1</container>
-        <container type="singularity">https://depot.galaxyproject.org/singularity/mulled-v2-7719c30f6f3e5179d6d50bebb8eed79eb79898da:189ae3b3e1a1f65873dcb1eae58e9809dc233c92-1</container>
+        <requirement type="package" version="@TOOL_VERSION@">libcarna-python</requirement>
+        <requirement type="package" version="1.26.4">numpy</requirement>
+        <requirement type="package" version="4.3.2">ffmpeg</requirement>
+        <requirement type="package" version="0.7.3">giatools</requirement>
+        <requirement type="package" version="0.12.2">ome-zarr</requirement>
+        <requirement type="package" version="2.3.3">pandas</requirement>
     </requirements>
     <required_files>
         <include type="literal" path="render.py"/>
