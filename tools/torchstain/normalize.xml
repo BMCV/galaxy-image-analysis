@@ -255,6 +255,25 @@
                 <has_text text="Macenko normalization failed for the reference image"/>
             </assert_stderr>
         </test>
+        <test expect_failure="true"><!-- Fails if the H&amp;E image does not have 8-bit pixel values -->
+            <param name="input" value="input/source_crop_16bit.tiff"/>
+            <conditional name="method_cond">
+                <param name="method" value="macenko"/>
+            </conditional>
+            <assert_stderr>
+                <has_text text="The H&amp;E image must have 8-bit pixel values (but has dtype uint16)."/>
+            </assert_stderr>
+        </test>
+        <test expect_failure="true"><!-- Fails if the reference image does not have 8-bit pixel values -->
+            <param name="input" value="input/source_crop.png"/>
+            <conditional name="method_cond">
+                <param name="method" value="reinhard"/>
+                <param name="reference" value="input/source_crop_16bit.tiff"/>
+            </conditional>
+            <assert_stderr>
+                <has_text text="The reference image must have 8-bit pixel values (but has dtype uint16)."/>
+            </assert_stderr>
+        </test>
     </tests>
     <help>
 
