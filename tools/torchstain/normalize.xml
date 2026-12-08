@@ -192,12 +192,13 @@
                 <has_line line="Applying Reinhard normalization"/>
             </assert_stdout>
         </test>
-        <test expect_num_outputs="1"><!-- Reinhard with a JPEG reference image (the output is not compared, because JPEG decoding differs between library versions) -->
+        <test expect_num_outputs="1"><!-- Reinhard with a JPEG reference image (with a tolerance for the differences between JPEG decoders) -->
             <param name="input" value="input/source_crop.png"/>
             <conditional name="method_cond">
                 <param name="method" value="reinhard"/>
                 <param name="reference" value="input/target_crop.jpg"/>
             </conditional>
+            <expand macro="tests/intensity_image_diff" name="output" value="output/reinhard_jpg.tiff" ftype="tiff" eps="1"/>
             <assert_stdout>
                 <has_line line="[reference] Input image shape: (112, 144, 3)"/>
                 <has_line line="Fitting the Reinhard normalizer to the reference image"/>
