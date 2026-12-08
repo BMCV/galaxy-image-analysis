@@ -4,7 +4,7 @@
         <import>creators.xml</import>
         <import>tests.xml</import>
         <token name="@TOOL_VERSION@">2023.11.12</token>
-        <token name="@VERSION_SUFFIX@">2</token>
+        <token name="@VERSION_SUFFIX@">3</token>
     </macros>
     <creator>
         <expand macro="creators/bmcv"/>
@@ -17,6 +17,7 @@
     </xrefs>
     <requirements> 
         <container type="docker">docker.io/kostrykin/rfove:@TOOL_VERSION@</container>
+        <container type="singularity">ghcr.io/kostrykin/rfove-singularity:@TOOL_VERSION@</container>
     </requirements>
     <command detect_errors="aggressive">
     <![CDATA[
@@ -61,6 +62,7 @@
 
     </help>
     <citations>
+        <citation type="doi">10.1186/s12859-026-06755-y</citation>
         <citation type="doi">10.1016/j.imavis.2019.09.001</citation>
     </citations>
 </tool>
