@@ -196,7 +196,7 @@
                 <expand macro="option/builtin_cmap_list"/>
             </param>
             <when value="custom">
-                <param name="custom" type="data" format="tabular" label="Custom color map">
+                <param name="custom" type="data" format="tsv,tabular" label="Custom color map">
                     <validator type="dataset_metadata_in_range" metadata_name="columns" min="3" message="Color map needs to have at least 3 columns."/>
                 </param>
             </when>
