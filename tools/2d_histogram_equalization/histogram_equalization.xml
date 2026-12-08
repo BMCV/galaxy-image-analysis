@@ -4,7 +4,7 @@
         <import>creators.xml</import>
         <import>tests.xml</import>
         <token name="@TOOL_VERSION@">0.25.2</token>
-        <token name="@VERSION_SUFFIX@">0</token>
+        <token name="@VERSION_SUFFIX@">1</token>
     </macros>
     <creator>
         <expand macro="creators/bmcv" />
@@ -22,31 +22,69 @@
         <requirement type="package" version="2025.5.10">tifffile</requirement>
         <requirement type="package" version="0.1.2">giatools</requirement>
     </requirements>
+    <required_files>
+        <include type="literal" path="histogram_equalization.py"/>
+    </required_files>
     <command detect_errors="aggressive">
     <![CDATA[
-    python '$__tool_directory__/histogram_equalization.py' '$input' '$output' $h_type
+    python '$__tool_directory__/histogram_equalization.py' '$input' '$output' $method.h_type
+
+    #if $method.h_type == "clahe"
+        #if $method.kernel_size
+            --kernel_size $method.kernel_size
+        #end if
+        #if $method.clip_limit
+            --clip_limit $method.clip_limit
+        #end if
+        #if $method.nbins
+            --nbins $method.nbins
+        #end if
+    #end if
     ]]>
     </command>
     <inputs>
-        <param name="input" type="data" format="tiff" label="Input image" />
-        <param name="h_type" type="select" label="Histogram equalization algorithm">
-          <option value="default">Stretching</option>
-          <option value="clahe" selected="True">CLAHE</option>
-        </param>
+        <param name="input" type="data" format="tiff" label="Input image"/>
+        <conditional name="method">
+            <param name="h_type" type="select" label="Histogram equalization algorithm">
+                <option value="default">Stretching</option>
+                <option value="clahe" selected="True">CLAHE</option>
+            </param>
+            <when value="default"/>
+            <when value="clahe">
+                <param name="kernel_size" type="integer" optional="true" min="1" label="Kernel size" help="Size of the local context window in pixels. Leave empty to use the scikit-image default."/>
+                <param name="clip_limit" type="float" min="0" value="0.01" label="Clip limit" help="Clipping limit for CLAHE."/>
+                <param name="nbins" type="integer" min="2" value="256" label="Number of bins" help="Number of bins for the image histogram."/>
+            </when>
+        </conditional>
     </inputs>
     <outputs>
-       <data format="tiff" name="output" />
+       <data format="tiff" name="output"/>
     </outputs>
     <tests>
         <test>
             <param name="input" value="sample.tiff"/>
-            <param name="h_type" value="default"/>
+            <conditional name="method">
+                <param name="h_type" value="default"/>
+            </conditional>
             <expand macro="tests/intensity_image_diff" name="output" value="out.tiff" ftype="tiff"/>
         </test>
         <test>
             <param name="input" value="sample.tiff"/>
-            <param name="h_type" value="clahe"/>
+            <conditional name="method">
+                <param name="h_type" value="clahe"/>
+            </conditional>
             <expand macro="tests/intensity_image_diff" name="output" value="out_clahe.tiff" ftype="tiff"/>
+        </test>
+        <!-- CLAHE with explicit parameters (kernel_size, clip_limit, nbins) -->
+        <test>
+            <param name="input" value="sample.tiff"/>
+            <conditional name="method">
+                <param name="h_type" value="clahe"/>
+                <param name="kernel_size" value="7"/>
+                <param name="clip_limit" value="0.02"/>
+                <param name="nbins" value="128"/>
+            </conditional>
+            <expand macro="tests/intensity_image_diff" name="output" value="out_clahe_params.tiff" ftype="tiff"/>
         </test>
     </tests>
     <help>
@@ -55,6 +93,7 @@
 
     </help>
     <citations>
-        <citation type="doi">10.1016/j.jbiotec.2017.07.019</citation>
+        <citation type="doi">10.1186/s12859-026-06755-y</citation>
+        <citation type="doi">10.7717/peerj.453</citation>
     </citations>
 </tool>
