@@ -46,7 +46,7 @@
                help="The normalized nuclei image of the tile (as produced by 'Normalize image intensity'), stored as the org_dapi_img element."/>
         <param name="registered_images" type="data" format="tiff" multiple="true" optional="true"
                label="Registered DAPI images"
-               help="The registered DAPI image of each round, named registered_{round}_DAPI.tiff (as produced by 'Register image'), stored as reg_dapi_{round}_img elements."/>
+               help="The registered (and normalized) DAPI image of each round, e.g., the round DAPIs of 'ISS: image registration'; the element identifier of each image names the round (e.g., r0), stored as reg_dapi_{round}_img elements."/>
         <param name="metadata" type="data" format="json" label="Experiment metadata"
                help="Optionally contains 'desired_genes', for which separate points elements are created."/>
         <param name="prob_threshold" type="float" value="0.7" min="0" max="1" label="Probability threshold"

@@ -84,10 +84,10 @@ def write_spatialdata(metadata_path, spots_table, nuclei_image, registered_image
         add_points(sdata, filter_spots(spots, prob_threshold), 'transcripts')
         add_image(sdata, nuclei_image, 'org_dapi_img')
         for image_path in registered_images:
-            base = os.path.basename(image_path)
-            # registered_<round>_DAPI.tiff -> reg_dapi_<round>_img
-            round_label = base.split('_')[1]
-            add_image(sdata, image_path, f'reg_dapi_{round_label}_img')
+            base = os.path.splitext(os.path.basename(image_path))[0]
+            # the round label is taken from the file name / collection element
+            # identifier (e.g., 'r0' or 'registered_0_DAPI')
+            add_image(sdata, image_path, f'reg_dapi_{base}_img')
 
         for gene_name in desired_genes:
             gene_spots = filter_spots(spots, prob_threshold, target=gene_name)

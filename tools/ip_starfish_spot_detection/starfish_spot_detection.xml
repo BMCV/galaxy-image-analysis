@@ -2,7 +2,7 @@
     <description>in tiled in-situ-sequencing images</description>
     <macros>
         <import>creators.xml</import>
-        <token name="@TOOL_VERSION@">0.0.1</token>
+        <token name="@TOOL_VERSION@">0.0.2</token>
         <token name="@VERSION_SUFFIX@">0</token>
     </macros>
     <creator>
@@ -44,7 +44,11 @@
         ${' '.join($coordinate_paths)}
         '$codebook'
         ./results
-        --thresholds ${thresholds}
+        #if $threshold_table:
+            --threshold_table '$threshold_table'
+        #else:
+            --thresholds ${thresholds}
+        #end if
         #if $mode.select == "sweep":
             --n_calibration_tiles $mode.n_calibration_tiles
         #end if
@@ -62,7 +66,9 @@
                help="Coordinates table(s) of the tiles; the element identifier of each table must match the source image (see above)."/>
         <param name="codebook" type="data" format="json" label="Codebook (SpaceTx format)"/>
         <param name="thresholds" type="text" value="0.005" label="Spot-detection threshold(s)"
-               help="One or more thresholds (space-separated in the workflow builder). For threshold sweeps, provide several values; the per-FOV results are tagged with the threshold."/>
+               help="One or more thresholds (space-separated in the workflow builder). For threshold sweeps, provide several values; the per-FOV results are tagged with the threshold. Ignored if a threshold table is provided."/>
+        <param name="threshold_table" type="data" format="tabular" optional="true" label="Threshold table"
+               help="Read the spot-detection threshold from this table (e.g., the 'picked threshold' output of 'Find spot-detection threshold'), overriding the threshold parameter. The table content is expected to be a single number."/>
         <conditional name="mode">
             <param name="select" type="select" label="Run mode">
                 <option value="all" selected="true">All fields of view (final decoding)</option>
@@ -130,6 +136,23 @@
                     </assert_contents>
                 </element>
                 <element name="fov_001-starfish_results-0.005.csv" ftype="csv">
+                    <assert_contents>
+                        <has_text text="GeneA"/>
+                        <has_text text="GeneB"/>
+                    </assert_contents>
+                </element>
+            </output_collection>
+        </test>
+        <!-- Threshold read from a table (as wired from 'Find spot-detection threshold') -->
+        <test>
+            <param name="tiles" value="tiles/primary-f0-r0-c0-z0.tiff,tiles/primary-f0-r0-c1-z0.tiff,tiles/primary-f0-r1-c0-z0.tiff,tiles/primary-f0-r1-c1-z0.tiff,tiles/anchor_dots-f0-r0-c0-z0.tiff"/>
+            <param name="coordinates" value="coordinates.csv"/>
+            <param name="codebook" value="codebook.json"/>
+            <param name="threshold_table" value="threshold.tabular" ftype="tabular"/>
+            <param name="mode|select" value="all"/>
+            <param name="local_registration" value="--no_local_registration"/>
+            <output_collection name="decoded_tables" type="list">
+                <element name="fov_000-starfish_results-0.005.csv" ftype="csv">
                     <assert_contents>
                         <has_text text="GeneA"/>
                         <has_text text="GeneB"/>

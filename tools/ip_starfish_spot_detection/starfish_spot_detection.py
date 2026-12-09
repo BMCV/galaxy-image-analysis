@@ -315,8 +315,10 @@ def main():
     parser.add_argument("coordinates", nargs="+", help="Path(s) to the coordinates table(s) (fov,round,ch,zplane,xc_min,...)")
     parser.add_argument("codebook", help="Path to the SpaceTx codebook (JSON)")
     parser.add_argument("output_dir", help="Directory for the decoded results")
-    parser.add_argument("--thresholds", nargs="+", type=float, required=True,
+    parser.add_argument("--thresholds", nargs="+", type=float, default=None,
                         help="Spot-detection threshold(s); for each threshold and field of view, results are written separately")
+    parser.add_argument("--threshold_table", default=None,
+                        help="Read the spot-detection threshold from this table (overrides --thresholds); the file content is expected to be a single number")
     parser.add_argument("--fov_names", nargs="*", default=None,
                         help="Field(s) of view to process (default: all fields of view of the experiment)")
     parser.add_argument("--n_calibration_tiles", type=int, default=None,
@@ -328,6 +330,12 @@ def main():
     parser.add_argument("--no_local_registration", action="store_true", default=False,
                         help="Skip the per-round local translation registration")
     args = parser.parse_args()
+
+    if args.threshold_table is not None:
+        with open(args.threshold_table) as fh:
+            args.thresholds = [float(fh.read().strip().split()[0])]
+    if not args.thresholds:
+        parser.error('either a threshold (--thresholds) or a threshold table (--threshold_table) is required')
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         experiment_json = build_experiment(args.input_dir, args.coordinates, args.codebook, tmp_dir)
