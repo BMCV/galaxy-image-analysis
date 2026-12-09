@@ -3,7 +3,7 @@
     <macros>
         <import>creators.xml</import>
         <import>tests.xml</import>
-        <token name="@TOOL_VERSION@">0.9.2</token>
+        <token name="@TOOL_VERSION@">0.9.1</token>
         <token name="@VERSION_SUFFIX@">0</token>
     </macros>
     <creator>
@@ -17,8 +17,9 @@
         <xref type="bio.tools">galaxy_image_analysis</xref>
     </xrefs>
     <requirements>
-        <requirement type="package" version="0.9.2">stardist</requirement>
+        <requirement type="package" version="0.9.1">stardist</requirement>
         <requirement type="package" version="2.10.0">tensorflow</requirement>
+        <requirement type="package" version="1.26.4">numpy</requirement>
         <requirement type="package" version="2022.3.25">tifffile</requirement>
         <requirement type="package" version="80.9.0">setuptools</requirement>
     </requirements>
