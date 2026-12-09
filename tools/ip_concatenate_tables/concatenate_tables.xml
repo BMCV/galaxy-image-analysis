@@ -1,0 +1,53 @@
+<tool id="ip_concatenate_tables" name="Concatenate tables" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+    <description>with a single header row</description>
+    <macros>
+        <import>creators.xml</import>
+        <token name="@TOOL_VERSION@">0.0.1</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+    <creator>
+        <expand macro="creators/bmcv"/>
+    </creator>
+    <edam_operations>
+        <edam_operation>operation_0335</edam_operation>
+    </edam_operations>
+    <xrefs>
+        <xref type="bio.tools">galaxy_image_analysis</xref>
+    </xrefs>
+    <requirements>
+        <requirement type="package" version="2.3.3">pandas</requirement>
+    </requirements>
+    <required_files>
+        <include type="glob" path="*.py"/>
+    </required_files>
+    <command detect_errors="aggressive">
+    <![CDATA[
+        python '$__tool_directory__/concatenate_tables.py'
+        '$output'
+        '$inputs'
+    ]]>
+    </command>
+    <inputs>
+        <param name="inputs" type="data" multiple="true" format="tabular,csv" label="Tables to concatenate"
+               help="All tables must have identical columns."/>
+    </inputs>
+    <outputs>
+        <data format="csv" name="output" label="${tool.name} on ${on_string}: concatenated table"/>
+    </outputs>
+    <tests>
+        <test>
+            <param name="inputs" value="part1.csv,part2.csv"/>
+            <output name="output" value="concatenated.csv" ftype="csv"/>
+        </test>
+    </tests>
+    <help>
+    **What it does**
+
+    Vertically concatenates multiple tabular files with identical columns into a single table, keeping a single header row.
+
+    Use this, e.g., to merge per-field-of-view decoding result tables of an image analysis pipeline into one genome-/image-wide table.
+    </help>
+    <citations>
+        <citation type="doi">10.1016/j.jbiotec.2017.07.019</citation>
+    </citations>
+</tool>

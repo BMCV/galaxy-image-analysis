@@ -1,0 +1,5 @@
+fov,target,x,y
+0,GeneA,10,20
+0,GeneB,30,40
+1,GeneA,50,60
+1,GeneC,70,80
