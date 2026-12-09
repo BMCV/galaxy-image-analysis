@@ -219,6 +219,7 @@ def decoding_function(spots, barcodes_01,
         else:
             inf_ind = np.append(inf_ind, codes_cpu.shape[0] + np.arange(codes_inf.shape[0]))
         codes_inf = torch.tensor(codes_inf).float()
+    if add_remaining_barcodes_prior > 0 and codes_inf.shape[0] > 0:
         alpha = (1 - add_remaining_barcodes_prior)
         w_star_all = torch.cat((alpha * w_star_mod, torch.tensor((1 - alpha) / codes_inf.shape[0]).repeat(codes_inf.shape[0])))
         class_probs_star = e_step(data_norm, w_star_all,
@@ -229,7 +230,7 @@ def decoding_function(spots, barcodes_01,
 
     # collapsing added barcodes
     class_probs_star_s = torch.cat((torch.cat((class_probs_star[:, 0:K], class_probs_star[:, bkg_ind].reshape((N, 1))), dim=1), torch.sum(class_probs_star[:, inf_ind], dim=1).reshape((N, 1))), dim=1)
-    inf_ind_s = inf_ind[0]
+    inf_ind_s = inf_ind[0] if inf_ind.shape[0] > 0 else np.empty((0,), dtype=np.int32)
     # adding another class if there are NaNs
     nan_spot_ind = torch.unique((torch.isnan(class_probs_star_s)).nonzero(as_tuple=False)[:, 0])
     if nan_spot_ind.shape[0] > 0:
