@@ -116,6 +116,8 @@ if __name__ == "__main__":
     if args.tile_size_table is not None:
         with open(args.tile_size_table) as fh:
             args.window_size = int(fh.read().strip().split()[0])
+        # exhaustive tiling: non-overlapping tiles
+        args.stride = args.window_size
 
     slice_image(
         args.input_file.name,
