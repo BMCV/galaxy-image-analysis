@@ -1,0 +1,99 @@
+<tool id="ip_postcode_decoding" name="PoSTcode probabilistic decoding" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+    <description>of in-situ-sequencing spots</description>
+    <macros>
+        <import>creators.xml</import>
+        <token name="@TOOL_VERSION@">0.0.1</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+    <creator>
+        <expand macro="creators/bmcv"/>
+    </creator>
+    <edam_operations>
+        <edam_operation>operation_0335</edam_operation>
+    </edam_operations>
+    <xrefs>
+        <xref type="bio.tools">postcode</xref>
+    </xrefs>
+    <requirements>
+        <requirement type="package" version="1.13.1">pytorch</requirement>
+        <requirement type="package" version="1.8.6">pyro-ppl</requirement>
+        <requirement type="package" version="1.23.5">numpy</requirement>
+        <requirement type="package" version="1.5.3">pandas</requirement>
+        <requirement type="package" version="4.64.1">tqdm</requirement>
+    </requirements>
+    <required_files>
+        <include type="glob" path="*.py"/>
+        <include type="literal" path="LICENSE_POSTCODE"/>
+    </required_files>
+    <command detect_errors="aggressive">
+    <![CDATA[
+        mkdir -p ./traces ./tables &&
+
+        #for $trace in $spot_traces:
+            ln -s '$trace' 'traces/${trace.element_identifier}' &&
+        #end for
+
+        #for $table in $decoded_tables:
+            ln -s '$table' 'tables/${table.element_identifier}' &&
+        #end for
+
+        python '$__tool_directory__/postcode_decoding.py'
+        ./traces ./tables
+        '$codebook'
+        '$metadata'
+        '$output'
+        --prob_threshold $prob_threshold
+    ]]>
+    </command>
+    <inputs>
+        <param name="spot_traces" type="data" format="binary" multiple="true" label="Spot traces (npy)"
+               help="Exact-match spot traces per field of view (npy, as produced by 'Detect and decode spots (starfish)')."/>
+        <param name="decoded_tables" type="data" format="csv" multiple="true" label="Decoded spot tables"
+               help="Decoded spot tables per field of view (CSV, as produced by 'Detect and decode spots (starfish)'). The tables are concatenated in the same order as the spot traces, so the row i of the merged table corresponds to spot i."/>
+        <param name="codebook" type="data" format="json" label="Codebook (SpaceTx format)"/>
+        <param name="metadata" type="data" format="json" label="Experiment metadata"
+               help="Must contain 'invalid_codes' and 'empty_barcodes'; optionally 'remove_genes'."/>
+        <param name="prob_threshold" type="float" value="0.7" min="0" max="1" label="Probability threshold"
+               help="Spots whose posterior probability for a barcode class is at most this value are not passed on as decoded."/>
+    </inputs>
+    <outputs>
+        <data format="csv" name="output" label="${tool.name} on ${on_string}: PoSTcode-decoded spots"/>
+    </outputs>
+    <tests>
+        <test>
+            <param name="spot_traces" value="fov_000.npy,fov_001.npy"/>
+            <param name="decoded_tables" value="fov_000-starfish_results-0.005.csv,fov_001-starfish_results-0.005.csv"/>
+            <param name="codebook" value="codebook.json"/>
+            <param name="metadata" value="experiment_metadata.json"/>
+            <output name="output" ftype="csv">
+                <assert_contents>
+                    <has_text text="target_postcode"/>
+                    <has_text text="Probability"/>
+                    <has_text text="decoded_spots"/>
+                    <has_text text="GeneA"/>
+                    <has_text text="GeneB"/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+    <help>
+    **What it does**
+
+    Probabilistically re-decodes the spots of an in-situ-sequencing (ISS) experiment with `PoSTcode`, a probabilistic barcode decoder that models the per-round/per-channel spot intensities with a constrained mixture of multivariate normal distributions (trained with stochastic variational inference), and assigns to each spot the most probable barcode together with its posterior probability.
+
+    The tool takes the per-field-of-view spot traces (npy) and decoded spot tables (CSV) produced by **Detect and decode spots (starfish)**, concatenates them in matching order, and appends the PoSTcode results to the merged spot table:
+
+    - `target_postcode`: the barcode class assigned by PoSTcode,
+    - `Probability`: the posterior probability of the assignment,
+    - `passes_thresholds_postcode`: false for invalid codes, removed genes, or probabilities at or below the probability threshold,
+    - `decoded_spots`: passes_thresholds_postcode, additionally excluding empty barcodes (used for false-discovery-rate estimation).
+
+    If the decoding fails (e.g., due to degenerate covariance estimates on small or degenerate inputs), the output contains a single line starting with `PoSTcode failed:` instead of a spot table.
+
+    The decoding core of PoSTcode (gerstung-lab/postcode, MIT license) is vendored with this tool; see LICENSE_POSTCODE. This replicates the PoSTcode decoding step of the iss-nf pipeline (Vakili et al. 2025).
+    </help>
+    <citations>
+        <citation type="doi">10.1101/2025.10.16.682795</citation>
+        <citation type="doi">10.1101/2021.10.12.464086</citation>
+    </citations>
+</tool>
