@@ -1,0 +1,83 @@
+<tool id="ip_threshold_finder" name="Pick spot-detection threshold" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+    <description>based on the false discovery rate (empty barcodes)</description>
+    <macros>
+        <import>creators.xml</import>
+        <token name="@TOOL_VERSION@">0.0.1</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+    <creator>
+        <expand macro="creators/bmcv"/>
+    </creator>
+    <edam_operations>
+        <edam_operation>operation_3443</edam_operation>
+    </edam_operations>
+    <xrefs>
+        <xref type="bio.tools">galaxy_image_analysis</xref>
+    </xrefs>
+    <requirements>
+        <requirement type="package" version="2.2.2">numpy</requirement>
+        <requirement type="package" version="2.3.3">pandas</requirement>
+        <requirement type="package" version="3.10.3">matplotlib</requirement>
+    </requirements>
+    <required_files>
+        <include type="glob" path="*.py"/>
+    </required_files>
+    <command detect_errors="aggressive">
+    <![CDATA[
+        #set $table_paths = []
+        #for $table in $decoded_tables:
+            ln -s '$table' './${table.element_identifier}' &&
+            #silent $table_paths.append('./' + str($table.element_identifier))
+        #end for
+
+        python '$__tool_directory__/threshold_finder.py'
+        '$metadata'
+        ${' '.join($table_paths)}
+        '$output_threshold'
+        '$output_html'
+        '$output_table'
+    ]]>
+    </command>
+    <inputs>
+        <param name="metadata" type="data" format="json" label="Experiment metadata"
+               help="Must contain the 'empty_barcodes' (used to estimate the false discovery rate), 'invalid_codes', 'total_number_genes', and optionally 'expected_accuracy' and 'remove_genes'."/>
+        <param name="decoded_tables" type="data" format="csv" multiple="true" label="Decoded spot tables"
+               help="Decoded spot tables from the threshold sweep, named {fov}-starfish_results-{threshold}.csv (as produced by 'Detect and decode spots (starfish)')."/>
+    </inputs>
+    <outputs>
+        <data format="tabular" name="output_threshold" label="${tool.name} on ${on_string}: picked threshold"/>
+        <data format="html" name="output_html" label="${tool.name} on ${on_string}: QC report"/>
+        <data format="csv" name="output_table" label="${tool.name} on ${on_string}: FDR statistics"/>
+    </outputs>
+    <tests>
+        <test>
+            <param name="metadata" value="experiment_metadata.json"/>
+            <param name="decoded_tables" value="fov_000-starfish_results-0.002.csv,fov_000-starfish_results-0.005.csv,fov_000-starfish_results-0.009.csv"/>
+            <output name="output_threshold" value="picked_threshold.tabular" ftype="tabular"/>
+            <output name="output_html">
+                <assert_contents>
+                    <has_text text="Picked threshold"/>
+                </assert_contents>
+            </output>
+            <output name="output_table" value="fdr_statistics.csv" ftype="csv"/>
+        </test>
+    </tests>
+    <help>
+    **What it does**
+
+    Selects the spot-detection threshold for in-situ-sequencing (ISS) decoding based on the false discovery rate (FDR), which is estimated with the empty barcodes contained in the codebook (i.e., barcode entries that do not correspond to any gene).
+
+    For each decoded spot table of the threshold sweep, the tool computes:
+
+    - the number of detected spots,
+    - the number of decoded spots (spots passing the thresholds, excluding empty barcodes, removed genes, and invalid codes), and
+    - the FDR ratio (fraction of empty barcodes among all detected spots).
+
+    The picked threshold is, per field of view, the median of the thresholds with an acceptable FDR (if the metadata define an expected accuracy), or the highest threshold among the top-5 by decoded/detected ratio; the final threshold is the maximum over all fields of view.
+
+    This replicates the threshold-selection step of the iss-nf pipeline (Vakili et al. 2025). Note that the FDR ratios in the QC report are scaled by the gene-panel-to-empty-barcode ratio for visualization.
+    </help>
+    <citations>
+        <citation type="doi">10.1101/2025.10.16.682795</citation>
+    </citations>
+</tool>
