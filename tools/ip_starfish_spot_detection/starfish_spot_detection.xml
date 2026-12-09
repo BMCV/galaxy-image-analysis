@@ -1,0 +1,137 @@
+<tool id="ip_starfish_spot_detection" name="Detect and decode spots (starfish)" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+    <description>in tiled in-situ-sequencing images</description>
+    <macros>
+        <import>creators.xml</import>
+        <token name="@TOOL_VERSION@">0.0.1</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+    <creator>
+        <expand macro="creators/bmcv"/>
+    </creator>
+    <edam_operations>
+        <edam_operation>operation_3443</edam_operation>
+    </edam_operations>
+    <xrefs>
+        <xref type="bio.tools">galaxy_image_analysis</xref>
+    </xrefs>
+    <requirements>
+        <requirement type="package" version="0.2.2">starfish</requirement>
+        <requirement type="package" version="1.20.1">numpy</requirement>
+        <requirement type="package" version="0.16.2">xarray</requirement>
+        <requirement type="package" version="0.15.0">scikit-image</requirement>
+        <requirement type="package" version="1.1.4">pandas</requirement>
+        <requirement type="package" version="2021.2.1">tifffile</requirement>
+    </requirements>
+    <required_files>
+        <include type="glob" path="*.py"/>
+    </required_files>
+    <command detect_errors="aggressive">
+    <![CDATA[
+        mkdir -p ./tiles ./results &&
+
+        #for $tile in $tiles:
+            ln -s '$tile' 'tiles/${tile.element_identifier}' &&
+        #end for
+
+        #set $coordinate_paths = []
+        #for $coords in $coordinates:
+            #silent $coordinate_paths.append(str($coords))
+        #end for
+
+        python '$__tool_directory__/starfish_spot_detection.py'
+        ./tiles
+        ${' '.join($coordinate_paths)}
+        '$codebook'
+        ./results
+        --thresholds ${thresholds}
+        #if $mode.select == "sweep":
+            --n_calibration_tiles $mode.n_calibration_tiles
+        #end if
+        --filter_radius $filter_radius
+        --min_sigma $min_sigma
+        --max_sigma $max_sigma
+        --num_sigma $num_sigma
+        $local_registration
+    ]]>
+    </command>
+    <inputs>
+        <param name="tiles" type="data" format="tiff" multiple="true" label="Tiled images"
+               help="All tiles to be formatted as a SpaceTx experiment, named {img_type}-f{fov}-r{round}-c{channel}-z0.tiff (as produced by 'Slice image into patches' with starfish-style tile naming)."/>
+        <param name="coordinates" type="data" format="tabular" multiple="true" label="Tile coordinates"
+               help="Coordinates table(s) of the tiles (columns: fov,round,ch,zplane,xc_min,yc_min,zc_min,xc_max,yc_max,zc_max)."/>
+        <param name="codebook" type="data" format="json" label="Codebook (SpaceTx format)"/>
+        <param name="thresholds" type="text" value="0.005" label="Spot-detection threshold(s)"
+               help="One or more thresholds (space-separated in the workflow builder). For threshold sweeps, provide several values; the per-FOV results are tagged with the threshold."/>
+        <conditional name="mode">
+            <param name="select" type="select" label="Run mode">
+                <option value="all" selected="true">All fields of view (final decoding)</option>
+                <option value="sweep">Calibration tiles only (threshold sweep)</option>
+            </param>
+            <when value="all"/>
+            <when value="sweep">
+                <param name="n_calibration_tiles" type="integer" value="3" min="1" label="Number of calibration tiles"
+                       help="The n tiles with the highest total anchor_dots intensity are used."/>
+            </when>
+        </conditional>
+        <param name="filter_radius" type="integer" value="5" min="1" label="White top-hat filter radius (pixels)"/>
+        <param name="min_sigma" type="float" value="1" min="0.1" label="Minimum sigma of the blob detector"/>
+        <param name="max_sigma" type="float" value="3" min="0.1" label="Maximum sigma of the blob detector"/>
+        <param name="num_sigma" type="integer" value="30" min="1" label="Number of sigma values of the blob detector"/>
+        <param name="local_registration" type="select" label="Local (per-round translation) registration"
+               help="Register the primary images per round against the anchor_dots reference by translation before spot detection.">
+            <option value="" selected="true">Perform local registration</option>
+            <option value="--no_local_registration">Skip local registration</option>
+        </param>
+    </inputs>
+    <outputs>
+        <collection name="decoded_tables" type="list" label="${tool.name} on ${on_string}: decoded spot tables">
+            <discover_datasets directory="results" format="csv" pattern="__name__"/>
+        </collection>
+        <collection name="spot_traces" type="list" label="${tool.name} on ${on_string}: spot traces (npy)">
+            <discover_datasets directory="results" format="binary" pattern="__name__" />
+        </collection>
+    </outputs>
+    <tests>
+        <test>
+            <param name="tiles" value="tiles/primary-f0-r0-c0-z0.tiff,tiles/primary-f0-r0-c1-z0.tiff,tiles/primary-f0-r1-c0-z0.tiff,tiles/primary-f0-r1-c1-z0.tiff,tiles/anchor_dots-f0-r0-c0-z0.tiff"/>
+            <param name="coordinates" value="coordinates.csv"/>
+            <param name="codebook" value="codebook.json"/>
+            <param name="thresholds" value="0.005"/>
+            <param name="mode|select" value="all"/>
+            <param name="local_registration" value="--no_local_registration"/>
+            <output_collection name="decoded_tables" type="list">
+                <element name="fov_000-starfish_results-0.005.csv" ftype="csv">
+                    <assert_contents>
+                        <has_text text="GeneA"/>
+                        <has_text text="GeneB"/>
+                        <has_line_matching expression=".*True"/>
+                    </assert_contents>
+                </element>
+            </output_collection>
+            <output_collection name="spot_traces" type="list">
+                <element name="fov_000.npy" file="fov_000.npy" ftype="binary" compare="sim_size" delta="100"/>
+            </output_collection>
+        </test>
+    </tests>
+    <help>
+    **What it does**
+
+    Detects spots in tiled in-situ-sequencing (ISS) images and decodes them against a codebook using `starfish`. Per field of view:
+
+    1. (optional) the primary image stack is registered per round against the anchor_dots reference by translation,
+    2. a white top-hat filter removes background,
+    3. spots are detected with a Laplacian-of-Gaussian blob detector (reference image: max projection of the anchor_dots stack),
+    4. spots are decoded with the per-round max-channel decoder against the codebook.
+
+    Outputs per field of view (and threshold):
+
+    - a decoded spot table (CSV, one row per spot with target and per-round intensities), and
+    - the exact-match spot traces (npy), which are the input for probabilistic re-decoding (e.g., PoSTcode).
+
+    This replicates the spot-finding and starfish-decoding steps of the iss-nf pipeline (Vakili et al. 2025), including the SpaceTx experiment assembly from tiles and coordinates, and the deterministic selection of calibration tiles for threshold sweeps (tiles with the highest anchor_dots intensity).
+    </help>
+    <citations>
+        <citation type="doi">10.1101/2025.10.16.682795</citation>
+        <citation type="doi">10.1186/s12859-021-04441-9</citation>
+    </citations>
+</tool>
