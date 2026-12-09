@@ -31,19 +31,19 @@
         #if $objects
             --objects '$objects'
         #end if
-        #if $area_column
-            --area_column '$area_column'
+        #if $area.compute == "yes"
+            --area_column '$area.column'
         #end if
 
         #if $points
             --points '$points'
         #end if
-        #if $assignment_column
-            --assignment_column '$assignment_column'
+        #if $assignment.compute == "yes"
+            --assignment_column '$assignment.column'
         #end if
-        #if $exclusion_column and $exclusion_value
-            --exclusion_column '$exclusion_column'
-            --exclusion_value '$exclusion_value'
+        #if $exclusion.compute == "yes"
+            --exclusion_column '$exclusion.column'
+            --exclusion_value '$exclusion.value'
         #end if
 
         #if $filterqc
@@ -67,13 +67,40 @@
 
     ]]></command>
     <inputs>
-        <param name="objects" type="data" format="tabular,csv" optional="true" label="Objects table" help="Table with one row per segmented object, e.g. a feature table extracted from a label map. A header line is required."/>
-        <param name="area_column" type="data_column" data_ref="objects" use_header_names="true" optional="true" label="Area column" help="Column of the objects table holding the object areas; its mean is reported."/>
-        <param name="points" type="data" format="tabular,csv" optional="true" label="Points table" help="Table with one row per detected point (e.g. spot table). A header line is required."/>
-        <param name="assignment_column" type="data_column" data_ref="points" use_header_names="true" optional="true" label="Assignment column" help="Column of the points table holding the object each point was assigned to (0 marks unassigned points); the number and percentage of assigned points are reported."/>
-        <param name="exclusion_column" type="data_column" data_ref="points" use_header_names="true" optional="true" label="Exclusion column" help="Column of the points table used to flag rows that should be excluded from the point statistics, e.g. duplicates flagged by a duplicate finder."/>
-        <param name="exclusion_value" type="text" optional="true" label="Exclusion value" help="Rows whose exclusion column contains this value are counted separately and removed from all other point statistics."/>
-        <param name="filterqc" type="data" format="tabular,csv" optional="true" label="Size-filter QC table" help="QC table as written by the Mask filter tool (columns total_labels, below_min_area, above_max_area)."/>
+        <param name="objects" type="data" format="tabular,csv,tsv" optional="true" label="Objects table" help="Table with one row per segmented object, e.g. a feature table extracted from a label map. A header line is required."/>
+        <conditional name="area">
+            <param name="compute" type="select" label="Compute object-area statistics">
+                <option value="no" selected="true">No</option>
+                <option value="yes">Yes</option>
+            </param>
+            <when value="no"/>
+            <when value="yes">
+                <param name="column" type="data_column" data_ref="objects" use_header_names="true" label="Area column" help="Column of the objects table holding the object areas; its mean is reported."/>
+            </when>
+        </conditional>
+        <param name="points" type="data" format="tabular,csv,tsv" optional="true" label="Points table" help="Table with one row per detected point (e.g. spot table). A header line is required."/>
+        <conditional name="assignment">
+            <param name="compute" type="select" label="Compute assignment statistics">
+                <option value="no" selected="true">No</option>
+                <option value="yes">Yes</option>
+            </param>
+            <when value="no"/>
+            <when value="yes">
+                <param name="column" type="data_column" data_ref="points" use_header_names="true" label="Assignment column" help="Column of the points table holding the object each point was assigned to (0 marks unassigned points); the number and percentage of assigned points are reported."/>
+            </when>
+        </conditional>
+        <conditional name="exclusion">
+            <param name="compute" type="select" label="Exclude flagged rows from the point statistics">
+                <option value="no" selected="true">No</option>
+                <option value="yes">Yes</option>
+            </param>
+            <when value="no"/>
+            <when value="yes">
+                <param name="column" type="data_column" data_ref="points" use_header_names="true" label="Exclusion column" help="Column of the points table used to flag rows that should be excluded from the point statistics, e.g. duplicates flagged by a duplicate finder."/>
+                <param name="value" type="text" optional="false" label="Exclusion value" help="Rows whose exclusion column contains this value are counted separately and removed from all other point statistics."/>
+            </when>
+        </conditional>
+        <param name="filterqc" type="data" format="tabular,csv,tsv" optional="true" label="Size-filter QC table" help="QC table as written by the Mask filter tool (columns total_labels, below_min_area, above_max_area)."/>
         <param name="method" type="text" optional="true" label="Method label" help="Optional label of the method that produced the data, e.g. the segmentation tool. It is recorded in the method column and appended to the sample ID."/>
         <param name="sample_id" type="text" optional="true" label="Sample ID" help="Defaults to the name of the first provided dataset."/>
     </inputs>
@@ -84,9 +111,15 @@
         <!-- Objects, point assignment and size-filter statistics in one row -->
         <test>
             <param name="objects" value="res_cellxgene.csv"/>
-            <param name="area_column" value="52"/>
+            <conditional name="area">
+                <param name="compute" value="yes"/>
+                <param name="column" value="52"/>
+            </conditional>
             <param name="points" value="res_annotated_spots.tsv"/>
-            <param name="assignment_column" value="5"/>
+            <conditional name="assignment">
+                <param name="compute" value="yes"/>
+                <param name="column" value="5"/>
+            </conditional>
             <param name="filterqc" value="filterqc.csv"/>
             <param name="method" value="cellpose"/>
             <param name="sample_id" value="sample1"/>
@@ -95,8 +128,11 @@
         <!-- Exclusion of flagged rows; sample ID defaults to the points dataset name -->
         <test>
             <param name="points" value="points_flagged.tsv"/>
-            <param name="exclusion_column" value="4"/>
-            <param name="exclusion_value" value="Duplicated"/>
+            <conditional name="exclusion">
+                <param name="compute" value="yes"/>
+                <param name="column" value="4"/>
+                <param name="value" value="Duplicated"/>
+            </conditional>
             <output name="output" ftype="tabular">
                 <assert_contents>
                     <has_line line="points_flagged&#9;&#9;&#9;&#9;2&#9;2&#9;&#9;&#9;&#9;&#9;&#9;"/>

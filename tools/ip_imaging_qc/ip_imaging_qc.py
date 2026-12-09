@@ -1,7 +1,7 @@
 #!/usr/bin/env python
-#### Written by Kresimir Bestak and Florian Wuennemann and released under the MIT license.
-#### Summarizes imaging QC metrics (segmented objects, detected points, size filtering)
-#### into a single table row that is consumable by MultiQC (custom content).
+# Written by Kresimir Bestak and Florian Wuennemann and released under the MIT license.
+# Summarizes imaging QC metrics (segmented objects, detected points, size filtering)
+# into a single table row that is consumable by MultiQC (custom content).
 
 import argparse
 import os
@@ -10,8 +10,8 @@ import os.path
 import numpy as np
 import pandas as pd
 
-## Column order of the output table; the first column is the row/sample
-## identifier used by MultiQC
+# Column order of the output table; the first column is the row/sample
+# identifier used by MultiQC
 COLUMNS = [
     "sample_id",
     "method",
@@ -29,14 +29,14 @@ COLUMNS = [
 
 
 def read_table(path):
-    ## Read a delimited table with a header line, auto-detecting the delimiter
-    ## (comma- and tab-separated tables are both supported)
+    # Read a delimited table with a header line, auto-detecting the delimiter
+    # (comma- and tab-separated tables are both supported)
     return pd.read_csv(path, sep=None, engine="python")
 
 
 def resolve_column(table, token, what):
-    ## data_column parameters arrive as 1-based column numbers (as strings);
-    ## a non-numeric token is treated as a column name
+    # data_column parameters arrive as 1-based column numbers (as strings);
+    # a non-numeric token is treated as a column name
     if str(token).isdigit():
         number = int(token)
         if number < 1 or number > len(table.columns):
@@ -48,8 +48,8 @@ def resolve_column(table, token, what):
 
 
 def summarize_objects(objects, area_column):
-    ## Number of segmented objects (table rows) and, if requested, the mean of
-    ## the selected area column
+    # Number of segmented objects (table rows) and, if requested, the mean of
+    # the selected area column
     metrics = {"n_objects": len(objects), "area_mean": np.nan}
     if area_column:
         area_column = resolve_column(objects, area_column, "area")
@@ -58,9 +58,9 @@ def summarize_objects(objects, area_column):
 
 
 def summarize_points(points, assignment_column, exclusion_column, exclusion_value):
-    ## Number of detected points (table rows), optionally excluding flagged
-    ## rows, and optionally the number of points assigned to an object
-    ## (assignment column with 0 marking unassigned points)
+    # Number of detected points (table rows), optionally excluding flagged
+    # rows, and optionally the number of points assigned to an object
+    # (assignment column with 0 marking unassigned points)
     metrics = {
         "n_points": len(points),
         "n_points_excluded": 0,
@@ -86,9 +86,9 @@ def summarize_points(points, assignment_column, exclusion_column, exclusion_valu
 
 
 def summarize_filterqc(filterqc):
-    ## Object counts from a size-filter QC table, as written by the Mask
-    ## filter tool; if the table holds several rows (e.g. before/after
-    ## filtering), the last row is taken
+    # Object counts from a size-filter QC table, as written by the Mask
+    # filter tool; if the table holds several rows (e.g. before/after
+    # filtering), the last row is taken
     required = ["total_labels", "below_min_area", "above_max_area"]
     missing = [column for column in required if column not in filterqc.columns]
     if missing:
@@ -119,11 +119,11 @@ if __name__ == "__main__":
     if not (args.objects or args.points or args.filterqc):
         parser.error("At least one of --objects, --points or --filterqc is required")
 
-    ## Default the sample ID to the first provided dataset
+    # Default the sample ID to the first provided dataset
     if not args.sample_id:
         args.sample_id = args.objects or args.points or args.filterqc
 
-    ## Normalize the sample ID: strip any path and extension (e.g. from dataset names)
+    # Normalize the sample ID: strip any path and extension (e.g. from dataset names)
     if args.sample_id:
         args.sample_id = os.path.splitext(os.path.basename(args.sample_id))[0]
 
@@ -135,7 +135,7 @@ if __name__ == "__main__":
     if args.filterqc:
         row.update(summarize_filterqc(read_table(args.filterqc)))
     if args.objects and "n_points_assigned" in row and not np.isnan(row["n_points_assigned"]):
-        ## Points assigned per object is only defined when both counts are known
+        # Points assigned per object is only defined when both counts are known
         row["points_assigned_per_object"] = round(row["n_points_assigned"] / row["n_objects"], 2) if row["n_objects"] else np.nan
 
     summary_df = pd.DataFrame(columns=COLUMNS)
