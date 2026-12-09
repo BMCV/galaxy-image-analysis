@@ -19,7 +19,9 @@ def slice_image(input_file, out_folder, window_size=64, stride=1, bg_thresh=1, l
 
     img_raw = giatools.io.imread(input_file)
     if len(img_raw.shape) == 2:
-        img_raw = np.expand_dims(img_raw, 3)
+        # grayscale image: append a channel axis (images are processed
+        # channel-last)
+        img_raw = np.expand_dims(img_raw, 2)
 
     if pad:
         # Exhaustive tiling: emit a window at every grid position, including
