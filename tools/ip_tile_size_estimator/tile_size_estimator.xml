@@ -1,0 +1,71 @@
+<tool id="ip_tile_size_estimator" name="Estimate tile size" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+    <description>and field-of-view grid for tiling a large image</description>
+    <macros>
+        <import>creators.xml</import>
+        <token name="@TOOL_VERSION@">0.0.1</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+    <creator>
+        <expand macro="creators/bmcv"/>
+    </creator>
+    <edam_operations>
+        <edam_operation>operation_3443</edam_operation>
+    </edam_operations>
+    <xrefs>
+        <xref type="bio.tools">galaxy_image_analysis</xref>
+    </xrefs>
+    <requirements>
+        <requirement type="package" version="2.2.2">numpy</requirement>
+        <requirement type="package" version="2024.8.30">tifffile</requirement>
+        <requirement type="package" version="3.10.3">matplotlib</requirement>
+    </requirements>
+    <required_files>
+        <include type="glob" path="*.py"/>
+    </required_files>
+    <command detect_errors="aggressive">
+    <![CDATA[
+        python '$__tool_directory__/tile_size_estimator.py'
+        '$input_image'
+        '$output_tile_size'
+        '$output_fovs'
+        '$output_html'
+    ]]>
+    </command>
+    <inputs>
+        <param name="input_image" type="data" format="tiff" label="Reference (anchor) image"
+               help="The tile size is estimated such that the tiling of this image leaves as little and as balanced partial tiles at the image edges as possible, with a tile size close to a quarter of the smaller image dimension."/>
+    </inputs>
+    <outputs>
+        <data format="tabular" name="output_tile_size" label="${tool.name} on ${on_string}: picked tile size"/>
+        <data format="tabular" name="output_fovs" label="${tool.name} on ${on_string}: field-of-view names"/>
+        <data format="html" name="output_html" label="${tool.name} on ${on_string}: QC report"/>
+    </outputs>
+    <tests>
+        <test>
+            <param name="input_image" value="anchor.tiff"/>
+            <output name="output_tile_size" value="tile_size.tabular" ftype="tabular"/>
+            <output name="output_fovs" value="fovs.tabular" ftype="tabular"/>
+            <output name="output_html">
+                <assert_contents>
+                    <has_text text="picked tile size (90 px)"/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+    <help>
+    **What it does**
+
+    Estimates a tile size for cutting a large (e.g., whole-slide) image into a grid of square tiles (fields of view). The heuristic picks, among all candidate tile sizes whose edge remainders are acceptable, the one that leaves the most balanced partial tiles at the image edges and is closest to a quarter of the smaller image dimension.
+
+    The tool outputs:
+
+    - the picked tile size (in pixels),
+    - the names of all fields of view (`fov_000`, `fov_001`, ... in row-major order), which downstream tools use to address individual tiles,
+    - an HTML QC report showing the picked tile grid overlaid on the input image.
+
+    This replicates the tile-size estimation step of the iss-nf in-situ-sequencing pipeline (Vakili et al. 2025).
+    </help>
+    <citations>
+        <citation type="doi">10.1101/2025.10.16.682795</citation>
+    </citations>
+</tool>
