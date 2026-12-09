@@ -1,0 +1,96 @@
+class: GalaxyWorkflow
+label: 'ISS: decoding'
+doc: "Detects spots in the tiles of an in-situ-sequencing (ISS) experiment and\ndecodes them against the\
+  \ codebook, in three stages:\n\n1. a threshold sweep of the spot detection on the calibration tiles\
+  \ (the\n   tiles with the highest anchor_dots intensity),\n2. the pick of the spot-detection threshold\
+  \ with an acceptable false\n   discovery rate (estimated from the empty barcodes),\n3. the spot detection\
+  \ and decoding of all tiles with the picked threshold,\n   followed by the probabilistic re-decoding\
+  \ with PoSTcode and the QC\n   report.\n\nPort of the decoding steps of the iss-nf pipeline (Vakili\
+  \ et al. 2025).\n"
+inputs:
+  tiles:
+    type: collection
+    collection_type: list
+    doc: 'All tiles of the experiment (as produced by "ISS: tiling").'
+  tile_coordinates:
+    type: collection
+    collection_type: list
+    doc: 'One coordinates table per source image (as produced by "ISS: tiling").'
+  codebook:
+    type: data
+    doc: Codebook in SpaceTx format (JSON).
+  experiment_metadata:
+    type: data
+    doc: Experiment metadata (JSON) with the empty barcodes, invalid codes, and the total number of genes.
+  thresholds:
+    type: string
+    default: 0.002 0.00236 0.0028 0.00331 0.00391 0.00462 0.00545 0.00644 0.00761 0.009
+    doc: Spot-detection thresholds for the calibration sweep (space-separated).
+  n_calibration_tiles:
+    type: int
+    default: 5
+    doc: Number of calibration tiles used for the threshold sweep.
+  prob_threshold:
+    type: float
+    default: 0.7
+    doc: PoSTcode probability threshold.
+outputs:
+  decoded_table:
+    outputSource: postcode/output
+    doc: Merged decoded spot table (starfish and PoSTcode columns).
+  spot_traces:
+    outputSource: decode_all/spot_traces
+    doc: Exact-match spot traces per field of view (npy).
+  qc_report:
+    outputSource: qc_report/output_html
+  threshold_qc:
+    outputSource: pick_threshold/output_html
+  fdr_statistics:
+    outputSource: pick_threshold/output_table
+steps:
+  threshold_sweep:
+    tool_id: ip_starfish_spot_detection
+    doc: Detect and decode spots on the calibration tiles for each threshold.
+    state:
+      mode|select: sweep
+    in:
+      tiles: tiles
+      coordinates: tile_coordinates
+      codebook: codebook
+      thresholds: thresholds
+      mode|n_calibration_tiles: n_calibration_tiles
+  pick_threshold:
+    tool_id: ip_threshold_finder
+    doc: Pick the spot-detection threshold with an acceptable false discovery rate.
+    in:
+      metadata: experiment_metadata
+      decoded_tables: threshold_sweep/decoded_tables
+  decode_all:
+    tool_id: ip_starfish_spot_detection
+    doc: Detect and decode spots on all tiles with the picked threshold.
+    state:
+      mode|select: all
+    in:
+      tiles: tiles
+      coordinates: tile_coordinates
+      codebook: codebook
+      threshold_table: pick_threshold/output_threshold
+  postcode:
+    tool_id: ip_postcode_decoding
+    doc: Probabilistically re-decode the spots with PoSTcode.
+    in:
+      spot_traces: decode_all/spot_traces
+      decoded_tables: decode_all/decoded_tables
+      codebook: codebook
+      metadata: experiment_metadata
+      prob_threshold: prob_threshold
+  qc_report:
+    tool_id: ip_decoder_qc
+    doc: Create the HTML QC report of the decoding.
+    in:
+      decoded_table: postcode/output
+      metadata: experiment_metadata
+creator:
+- class: Organization
+  name: BMCV
+license: MIT

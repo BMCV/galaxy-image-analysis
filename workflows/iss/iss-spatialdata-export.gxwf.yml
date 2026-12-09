@@ -1,0 +1,50 @@
+class: GalaxyWorkflow
+label: 'ISS: SpatialData export'
+doc: 'Writes the decoded spots and the registered images of an in-situ-sequencing
+
+  (ISS) experiment to a SpatialData (scverse) zarr store, packaged as a
+
+  single zipped archive.
+
+
+  Port of the SpatialData-export step of the iss-nf pipeline
+
+  (Vakili et al. 2025).
+
+  '
+inputs:
+  decoded_table:
+    type: data
+    doc: 'Merged decoded spot table (as produced by "ISS: decoding").'
+  normalized_anchor_nuclei:
+    type: data
+    doc: Normalized anchor nuclei image (stored as the org_dapi_img element).
+  registered_round_dapis:
+    type: collection
+    collection_type: list
+    doc: Registered and normalized DAPI image of each round (identifiers `r0`, `r1`, ...).
+  experiment_metadata:
+    type: data
+    doc: Experiment metadata (JSON); may contain desired_genes for which separate points elements are
+      created.
+  prob_threshold:
+    type: float
+    default: 0.7
+    doc: PoSTcode probability threshold.
+outputs:
+  spatialdata:
+    outputSource: write_spatialdata/output_archive
+steps:
+  write_spatialdata:
+    tool_id: ip_write_spatialdata
+    in:
+      decoded_table: decoded_table
+      nuclei_image: normalized_anchor_nuclei
+      registered_images: registered_round_dapis
+      metadata: experiment_metadata
+      prob_threshold: prob_threshold
+    doc: Write the decoded spots and registered images to a SpatialData archive.
+creator:
+- class: Organization
+  name: BMCV
+license: MIT

@@ -1,0 +1,129 @@
+class: GalaxyWorkflow
+label: 'ISS: image registration'
+doc: "Registers the images of each imaging round of an in-situ-sequencing (ISS)\nexperiment to the anchor\
+  \ images and robustly normalizes the intensities.\n\nInputs (element-identifier conventions in brackets):\n\
+  \n- `round_images`: a nested collection (list of lists); the outer elements\n  are the imaging rounds\
+  \ (identifiers `r0`, `r1`, ...), the inner elements\n  are the images of the round: the round DAPI image\
+  \ (identifier `nuclei`)\n  and the primary images (identifiers `primary-c0`, `primary-c1`, ...).\n-\
+  \ `anchor_dots`: the untransformed anchor dots image.\n- `anchor_nuclei`: the untransformed anchor nuclei\
+  \ image.\n\nFor each round, a rigid translation is learned from the round DAPI image\nagainst the anchor\
+  \ nuclei image (on 5x downsampled images) and applied to\nall images of the round. All registered images\
+  \ and the anchor images are\nthen robustly normalized (percentile min-max to [0, 1]). Per round, the\n\
+  registered DAPI image is overlaid with the anchor nuclei image as a\nregistration QC image.\n\nPort\
+  \ of the registration steps of the iss-nf pipeline (Vakili et al. 2025).\n"
+inputs:
+  round_images:
+    type: collection
+    collection_type: list:list
+    doc: 'Images of each round (outer: rounds `r0`, `r1`, ...; inner: `nuclei`, `primary-c0`, ...).'
+  anchor_dots:
+    type: data
+    doc: Untransformed anchor dots image.
+  anchor_nuclei:
+    type: data
+    doc: Untransformed anchor nuclei image (registration reference).
+outputs:
+  registered_images:
+    outputSource: register_round/normalized_images
+    doc: Registered and normalized images of each round (list of lists, one list per round).
+  registered_round_dapis:
+    outputSource: register_round/normalized_dapi
+    doc: Registered and normalized DAPI image of each round.
+  normalized_anchor_dots:
+    outputSource: normalize_anchor_dots/output
+  normalized_anchor_nuclei:
+    outputSource: normalize_anchor_nuclei/output
+  registration_qc:
+    outputSource: register_round/registration_qc
+    doc: Overlay of the registered round DAPI image (red) with the anchor nuclei image (green), one per
+      round.
+steps:
+  extract_dapis:
+    tool_id: __EXTRACT_DATASET__
+    doc: Extract the round DAPI image (`nuclei`) of each round.
+    state:
+      which|which_dataset: by_identifier
+      which|identifier: nuclei
+    in:
+      input: round_images
+  learn_transform:
+    tool_id: ip_image_registration
+    doc: Learn a rigid translation per round from the round DAPI image against the anchor nuclei image.
+    state:
+      mode: translation
+      downscale: 5
+    in:
+      fn_moving: extract_dapis/output
+      fn_fixed: anchor_nuclei
+  register_round:
+    type: subworkflow
+    doc: Register and normalize all images of one round, and create the registration QC overlay.
+    run:
+      class: GalaxyWorkflow
+      label: 'ISS: register one round'
+      inputs:
+        round_images:
+          type: collection
+          collection_type: list
+        transform:
+          type: data
+        anchor_nuclei:
+          type: data
+      outputs:
+        normalized_images:
+          outputSource: normalize_images/output
+        normalized_dapi:
+          outputSource: normalize_dapi/output
+        registration_qc:
+          outputSource: qc_overlay/output
+      steps:
+        extract_dapi:
+          tool_id: __EXTRACT_DATASET__
+          state:
+            which|which_dataset: by_identifier
+            which|identifier: nuclei
+          in:
+            input: round_images
+        warp_images:
+          tool_id: ip_projective_transformation
+          in:
+            moving: round_images
+            fixed: anchor_nuclei
+            tmat: transform
+        normalize_images:
+          tool_id: ip_intensity_normalization
+          in:
+            input_image: warp_images/warped
+        warp_dapi:
+          tool_id: ip_projective_transformation
+          in:
+            moving: extract_dapi/output
+            fixed: anchor_nuclei
+            tmat: transform
+        normalize_dapi:
+          tool_id: ip_intensity_normalization
+          in:
+            input_image: warp_dapi/warped
+        qc_overlay:
+          tool_id: ip_overlay_images
+          in:
+            im1: normalize_dapi/output
+            im2: anchor_nuclei
+    in:
+      round_images: round_images
+      transform: learn_transform/fn_tmat
+      anchor_nuclei: anchor_nuclei
+  normalize_anchor_dots:
+    tool_id: ip_intensity_normalization
+    in:
+      input_image: anchor_dots
+    doc: Robustly normalize the anchor dots image to [0, 1].
+  normalize_anchor_nuclei:
+    tool_id: ip_intensity_normalization
+    in:
+      input_image: anchor_nuclei
+    doc: Robustly normalize the anchor nuclei image to [0, 1].
+creator:
+- class: Organization
+  name: BMCV
+license: MIT

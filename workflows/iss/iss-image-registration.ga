@@ -1,0 +1,563 @@
+{
+  "name": "ISS: image registration",
+  "a_galaxy_workflow": "true",
+  "annotation": "Registers the images of each imaging round of an in-situ-sequencing (ISS)\nexperiment to the anchor images and robustly normalizes the intensities.\n\nInputs (element-identifier conventions in brackets):\n\n- `round_images`: a nested collection (list of lists); the outer elements\n  are the imaging rounds (identifiers `r0`, `r1`, ...), the inner elements\n  are the images of the round: the round DAPI image (identifier `nuclei`)\n  and the primary images (identifiers `primary-c0`, `primary-c1`, ...).\n- `anchor_dots`: the untransformed anchor dots image.\n- `anchor_nuclei`: the untransformed anchor nuclei image.\n\nFor each round, a rigid translation is learned from the round DAPI image\nagainst the anchor nuclei image (on 5x downsampled images) and applied to\nall images of the round. All registered images and the anchor images are\nthen robustly normalized (percentile min-max to [0, 1]). Per round, the\nregistered DAPI image is overlaid with the anchor nuclei image as a\nregistration QC image.\n\nPort of the registration steps of the iss-nf pipeline (Vakili et al. 2025).\n",
+  "tags": [],
+  "license": "MIT",
+  "uuid": "6ab7a8cc-52c6-4a0f-9112-ed4297c907d7",
+  "creator": [
+    {
+      "name": "BMCV",
+      "class": "Organization"
+    }
+  ],
+  "comments": [],
+  "steps": {
+    "0": {
+      "id": 0,
+      "name": "round_images",
+      "type_": "data_collection_input",
+      "label": "round_images",
+      "annotation": "Images of each round (outer: rounds `r0`, `r1`, ...; inner: `nuclei`, `primary-c0`, ...).",
+      "tool_state": {
+        "name": "round_images",
+        "collection_type": "list:list"
+      },
+      "position": {
+        "top": 0,
+        "left": 0
+      },
+      "input_connections": {},
+      "inputs": [
+        {
+          "name": "round_images",
+          "description": ""
+        }
+      ],
+      "outputs": [],
+      "workflow_outputs": [],
+      "post_job_actions": {}
+    },
+    "1": {
+      "id": 1,
+      "name": "anchor_dots",
+      "type_": "data_input",
+      "label": "anchor_dots",
+      "annotation": "Untransformed anchor dots image.",
+      "tool_state": {
+        "name": "anchor_dots"
+      },
+      "position": {
+        "top": 10,
+        "left": 10
+      },
+      "input_connections": {},
+      "inputs": [
+        {
+          "name": "anchor_dots",
+          "description": ""
+        }
+      ],
+      "outputs": [],
+      "workflow_outputs": [],
+      "post_job_actions": {}
+    },
+    "2": {
+      "id": 2,
+      "name": "anchor_nuclei",
+      "type_": "data_input",
+      "label": "anchor_nuclei",
+      "annotation": "Untransformed anchor nuclei image (registration reference).",
+      "tool_state": {
+        "name": "anchor_nuclei"
+      },
+      "position": {
+        "top": 20,
+        "left": 20
+      },
+      "input_connections": {},
+      "inputs": [
+        {
+          "name": "anchor_nuclei",
+          "description": ""
+        }
+      ],
+      "outputs": [],
+      "workflow_outputs": [],
+      "post_job_actions": {}
+    },
+    "3": {
+      "id": 3,
+      "name": "__EXTRACT_DATASET__",
+      "type_": "tool",
+      "label": "extract_dapis",
+      "annotation": "Extract the round DAPI image (`nuclei`) of each round.",
+      "tool_state": {
+        "__page__": 0,
+        "which|which_dataset": "by_identifier",
+        "which|identifier": "nuclei"
+      },
+      "tool_id": "__EXTRACT_DATASET__",
+      "position": {
+        "top": 30,
+        "left": 30
+      },
+      "input_connections": {
+        "input": [
+          {
+            "id": 0,
+            "output_name": "output"
+          }
+        ]
+      },
+      "inputs": [],
+      "outputs": [],
+      "workflow_outputs": [],
+      "post_job_actions": {}
+    },
+    "4": {
+      "id": 4,
+      "name": "ip_image_registration",
+      "type_": "tool",
+      "label": "learn_transform",
+      "annotation": "Learn a rigid translation per round from the round DAPI image against the anchor nuclei image.",
+      "tool_state": {
+        "__page__": 0,
+        "mode": "translation",
+        "downscale": 5
+      },
+      "tool_id": "ip_image_registration",
+      "position": {
+        "top": 40,
+        "left": 40
+      },
+      "input_connections": {
+        "fn_moving": [
+          {
+            "id": 3,
+            "output_name": "output"
+          }
+        ],
+        "fn_fixed": [
+          {
+            "id": 2,
+            "output_name": "output"
+          }
+        ]
+      },
+      "inputs": [],
+      "outputs": [],
+      "workflow_outputs": [],
+      "post_job_actions": {}
+    },
+    "5": {
+      "id": 5,
+      "type_": "subworkflow",
+      "label": "register_round",
+      "annotation": "Register and normalize all images of one round, and create the registration QC overlay.",
+      "tool_state": {},
+      "position": {
+        "top": 50,
+        "left": 50
+      },
+      "input_connections": {
+        "round_images": [
+          {
+            "id": 0,
+            "output_name": "output",
+            "input_subworkflow_step_id": 0
+          }
+        ],
+        "transform": [
+          {
+            "id": 4,
+            "output_name": "fn_tmat",
+            "input_subworkflow_step_id": 1
+          }
+        ],
+        "anchor_nuclei": [
+          {
+            "id": 2,
+            "output_name": "output",
+            "input_subworkflow_step_id": 2
+          }
+        ]
+      },
+      "inputs": [],
+      "outputs": [],
+      "workflow_outputs": [
+        {
+          "label": "registered_images",
+          "output_name": "normalized_images"
+        },
+        {
+          "label": "registered_round_dapis",
+          "output_name": "normalized_dapi"
+        },
+        {
+          "label": "registration_qc",
+          "output_name": "registration_qc"
+        }
+      ],
+      "post_job_actions": {},
+      "subworkflow": {
+        "name": "ISS: register one round",
+        "a_galaxy_workflow": "true",
+        "annotation": "",
+        "tags": [],
+        "uuid": "3c9d96fd-a7ec-4ade-8045-5daddf224633",
+        "comments": [],
+        "steps": {
+          "0": {
+            "id": 0,
+            "name": "round_images",
+            "type_": "data_collection_input",
+            "label": "round_images",
+            "annotation": "",
+            "tool_state": {
+              "name": "round_images",
+              "collection_type": "list"
+            },
+            "position": {
+              "top": 0,
+              "left": 0
+            },
+            "input_connections": {},
+            "inputs": [
+              {
+                "name": "round_images",
+                "description": ""
+              }
+            ],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+          },
+          "1": {
+            "id": 1,
+            "name": "transform",
+            "type_": "data_input",
+            "label": "transform",
+            "annotation": "",
+            "tool_state": {
+              "name": "transform"
+            },
+            "position": {
+              "top": 10,
+              "left": 10
+            },
+            "input_connections": {},
+            "inputs": [
+              {
+                "name": "transform",
+                "description": ""
+              }
+            ],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+          },
+          "2": {
+            "id": 2,
+            "name": "anchor_nuclei",
+            "type_": "data_input",
+            "label": "anchor_nuclei",
+            "annotation": "",
+            "tool_state": {
+              "name": "anchor_nuclei"
+            },
+            "position": {
+              "top": 20,
+              "left": 20
+            },
+            "input_connections": {},
+            "inputs": [
+              {
+                "name": "anchor_nuclei",
+                "description": ""
+              }
+            ],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+          },
+          "3": {
+            "id": 3,
+            "name": "__EXTRACT_DATASET__",
+            "type_": "tool",
+            "label": "extract_dapi",
+            "annotation": "",
+            "tool_state": {
+              "__page__": 0,
+              "which|which_dataset": "by_identifier",
+              "which|identifier": "nuclei"
+            },
+            "tool_id": "__EXTRACT_DATASET__",
+            "position": {
+              "top": 30,
+              "left": 30
+            },
+            "input_connections": {
+              "input": [
+                {
+                  "id": 0,
+                  "output_name": "output"
+                }
+              ]
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+          },
+          "4": {
+            "id": 4,
+            "name": "ip_projective_transformation",
+            "type_": "tool",
+            "label": "warp_images",
+            "annotation": "",
+            "tool_state": {
+              "__page__": 0
+            },
+            "tool_id": "ip_projective_transformation",
+            "position": {
+              "top": 40,
+              "left": 40
+            },
+            "input_connections": {
+              "moving": [
+                {
+                  "id": 0,
+                  "output_name": "output"
+                }
+              ],
+              "fixed": [
+                {
+                  "id": 2,
+                  "output_name": "output"
+                }
+              ],
+              "tmat": [
+                {
+                  "id": 1,
+                  "output_name": "output"
+                }
+              ]
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+          },
+          "5": {
+            "id": 5,
+            "name": "ip_intensity_normalization",
+            "type_": "tool",
+            "label": "normalize_images",
+            "annotation": "",
+            "tool_state": {
+              "__page__": 0
+            },
+            "tool_id": "ip_intensity_normalization",
+            "position": {
+              "top": 50,
+              "left": 50
+            },
+            "input_connections": {
+              "input_image": [
+                {
+                  "id": 4,
+                  "output_name": "warped"
+                }
+              ]
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": [
+              {
+                "label": "normalized_images",
+                "output_name": "output"
+              }
+            ],
+            "post_job_actions": {}
+          },
+          "6": {
+            "id": 6,
+            "name": "ip_projective_transformation",
+            "type_": "tool",
+            "label": "warp_dapi",
+            "annotation": "",
+            "tool_state": {
+              "__page__": 0
+            },
+            "tool_id": "ip_projective_transformation",
+            "position": {
+              "top": 60,
+              "left": 60
+            },
+            "input_connections": {
+              "moving": [
+                {
+                  "id": 3,
+                  "output_name": "output"
+                }
+              ],
+              "fixed": [
+                {
+                  "id": 2,
+                  "output_name": "output"
+                }
+              ],
+              "tmat": [
+                {
+                  "id": 1,
+                  "output_name": "output"
+                }
+              ]
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+          },
+          "7": {
+            "id": 7,
+            "name": "ip_intensity_normalization",
+            "type_": "tool",
+            "label": "normalize_dapi",
+            "annotation": "",
+            "tool_state": {
+              "__page__": 0
+            },
+            "tool_id": "ip_intensity_normalization",
+            "position": {
+              "top": 70,
+              "left": 70
+            },
+            "input_connections": {
+              "input_image": [
+                {
+                  "id": 6,
+                  "output_name": "warped"
+                }
+              ]
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": [
+              {
+                "label": "normalized_dapi",
+                "output_name": "output"
+              }
+            ],
+            "post_job_actions": {}
+          },
+          "8": {
+            "id": 8,
+            "name": "ip_overlay_images",
+            "type_": "tool",
+            "label": "qc_overlay",
+            "annotation": "",
+            "tool_state": {
+              "__page__": 0
+            },
+            "tool_id": "ip_overlay_images",
+            "position": {
+              "top": 80,
+              "left": 80
+            },
+            "input_connections": {
+              "im1": [
+                {
+                  "id": 7,
+                  "output_name": "output"
+                }
+              ],
+              "im2": [
+                {
+                  "id": 2,
+                  "output_name": "output"
+                }
+              ]
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": [
+              {
+                "label": "registration_qc",
+                "output_name": "output"
+              }
+            ],
+            "post_job_actions": {}
+          }
+        },
+        "format-version": "0.1"
+      }
+    },
+    "6": {
+      "id": 6,
+      "name": "ip_intensity_normalization",
+      "type_": "tool",
+      "label": "normalize_anchor_dots",
+      "annotation": "Robustly normalize the anchor dots image to [0, 1].",
+      "tool_state": {
+        "__page__": 0
+      },
+      "tool_id": "ip_intensity_normalization",
+      "position": {
+        "top": 60,
+        "left": 60
+      },
+      "input_connections": {
+        "input_image": [
+          {
+            "id": 1,
+            "output_name": "output"
+          }
+        ]
+      },
+      "inputs": [],
+      "outputs": [],
+      "workflow_outputs": [
+        {
+          "label": "normalized_anchor_dots",
+          "output_name": "output"
+        }
+      ],
+      "post_job_actions": {}
+    },
+    "7": {
+      "id": 7,
+      "name": "ip_intensity_normalization",
+      "type_": "tool",
+      "label": "normalize_anchor_nuclei",
+      "annotation": "Robustly normalize the anchor nuclei image to [0, 1].",
+      "tool_state": {
+        "__page__": 0
+      },
+      "tool_id": "ip_intensity_normalization",
+      "position": {
+        "top": 70,
+        "left": 70
+      },
+      "input_connections": {
+        "input_image": [
+          {
+            "id": 2,
+            "output_name": "output"
+          }
+        ]
+      },
+      "inputs": [],
+      "outputs": [],
+      "workflow_outputs": [
+        {
+          "label": "normalized_anchor_nuclei",
+          "output_name": "output"
+        }
+      ],
+      "post_job_actions": {}
+    }
+  },
+  "format-version": "0.1"
+}

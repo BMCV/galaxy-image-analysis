@@ -1,0 +1,87 @@
+class: GalaxyWorkflow
+label: 'ISS: tiling'
+doc: 'Estimates the tile size from the anchor nuclei image and cuts all
+
+  registered images and anchors of an in-situ-sequencing (ISS) experiment
+
+  into non-overlapping, edge-padded tiles, with one coordinates table per
+
+  source image.
+
+
+  The element identifiers of the tile collection are
+
+  `{source_image}-{tile_id}` (e.g., `r0-primary-c0-0`), and the element
+
+  identifiers of the coordinates collection name the source image
+
+  (e.g., `r0-primary-c0`), as expected by the decoding subworkflow.
+
+
+  Port of the tiling steps of the iss-nf pipeline (Vakili et al. 2025).
+
+  '
+inputs:
+  registered_images:
+    type: collection
+    collection_type: list:list
+    doc: 'Registered and normalized images of each round (as produced by "ISS: image registration").'
+  normalized_anchor_dots:
+    type: data
+    doc: Normalized anchor dots image.
+  normalized_anchor_nuclei:
+    type: data
+    doc: Normalized anchor nuclei image (the tile size is estimated from it).
+outputs:
+  tiles:
+    outputSource: flatten_tiles/output
+    doc: All tiles of the experiment, identifiers {source_image}-{tile_id}.
+  tile_coordinates:
+    outputSource: tile_images/coordinates
+    doc: 'One coordinates table per source image (columns: tile_id, y_min, x_min, y_max, x_max).'
+  tile_qc:
+    outputSource: estimate_tile_size/output_html
+steps:
+  flatten_images:
+    tool_id: __FLATTEN__
+    doc: Flatten the per-round image collections into a single list.
+    state:
+      join_identifier: '-'
+    in:
+      input: registered_images
+  build_anchors:
+    tool_id: __BUILD_LIST__
+    doc: Collect the anchor images into a list.
+    in:
+      datasets_0|input: normalized_anchor_dots
+      datasets_1|input: normalized_anchor_nuclei
+  estimate_tile_size:
+    tool_id: ip_tile_size_estimator
+    in:
+      input_image: normalized_anchor_nuclei
+    doc: Estimate the tile size from the anchor nuclei image.
+  merge_tiling_inputs:
+    tool_id: __MERGE_COLLECTION__
+    doc: Merge the registered images and the anchors into a single list for tiling.
+    in:
+      inputs_0|input: flatten_images/output
+      inputs_1|input: build_anchors/output
+  tile_images:
+    tool_id: ip_slice_image
+    doc: Cut every image into non-overlapping, zero-padded tiles of the estimated size.
+    state:
+      pad: true
+    in:
+      input_file: merge_tiling_inputs/output
+      tile_size_table: estimate_tile_size/output_tile_size
+  flatten_tiles:
+    tool_id: __FLATTEN__
+    doc: Flatten the per-image tile collections into a single list.
+    state:
+      join_identifier: '-'
+    in:
+      input: tile_images/slices
+creator:
+- class: Organization
+  name: BMCV
+license: MIT

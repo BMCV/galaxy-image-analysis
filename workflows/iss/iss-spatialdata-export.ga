@@ -1,0 +1,197 @@
+{
+  "name": "ISS: SpatialData export",
+  "a_galaxy_workflow": "true",
+  "annotation": "Writes the decoded spots and the registered images of an in-situ-sequencing\n(ISS) experiment to a SpatialData (scverse) zarr store, packaged as a\nsingle zipped archive.\n\nPort of the SpatialData-export step of the iss-nf pipeline\n(Vakili et al. 2025).\n",
+  "tags": [],
+  "license": "MIT",
+  "uuid": "996e62bc-f3a1-4ccd-b9b8-28b6eebe1543",
+  "creator": [
+    {
+      "name": "BMCV",
+      "class": "Organization"
+    }
+  ],
+  "comments": [],
+  "steps": {
+    "0": {
+      "id": 0,
+      "name": "decoded_table",
+      "type_": "data_input",
+      "label": "decoded_table",
+      "annotation": "Merged decoded spot table (as produced by \"ISS: decoding\").",
+      "tool_state": {
+        "name": "decoded_table"
+      },
+      "position": {
+        "top": 0,
+        "left": 0
+      },
+      "input_connections": {},
+      "inputs": [
+        {
+          "name": "decoded_table",
+          "description": ""
+        }
+      ],
+      "outputs": [],
+      "workflow_outputs": [],
+      "post_job_actions": {}
+    },
+    "1": {
+      "id": 1,
+      "name": "normalized_anchor_nuclei",
+      "type_": "data_input",
+      "label": "normalized_anchor_nuclei",
+      "annotation": "Normalized anchor nuclei image (stored as the org_dapi_img element).",
+      "tool_state": {
+        "name": "normalized_anchor_nuclei"
+      },
+      "position": {
+        "top": 10,
+        "left": 10
+      },
+      "input_connections": {},
+      "inputs": [
+        {
+          "name": "normalized_anchor_nuclei",
+          "description": ""
+        }
+      ],
+      "outputs": [],
+      "workflow_outputs": [],
+      "post_job_actions": {}
+    },
+    "2": {
+      "id": 2,
+      "name": "registered_round_dapis",
+      "type_": "data_collection_input",
+      "label": "registered_round_dapis",
+      "annotation": "Registered and normalized DAPI image of each round (identifiers `r0`, `r1`, ...).",
+      "tool_state": {
+        "name": "registered_round_dapis",
+        "collection_type": "list"
+      },
+      "position": {
+        "top": 20,
+        "left": 20
+      },
+      "input_connections": {},
+      "inputs": [
+        {
+          "name": "registered_round_dapis",
+          "description": ""
+        }
+      ],
+      "outputs": [],
+      "workflow_outputs": [],
+      "post_job_actions": {}
+    },
+    "3": {
+      "id": 3,
+      "name": "experiment_metadata",
+      "type_": "data_input",
+      "label": "experiment_metadata",
+      "annotation": "Experiment metadata (JSON); may contain desired_genes for which separate points elements are created.",
+      "tool_state": {
+        "name": "experiment_metadata"
+      },
+      "position": {
+        "top": 30,
+        "left": 30
+      },
+      "input_connections": {},
+      "inputs": [
+        {
+          "name": "experiment_metadata",
+          "description": ""
+        }
+      ],
+      "outputs": [],
+      "workflow_outputs": [],
+      "post_job_actions": {}
+    },
+    "4": {
+      "id": 4,
+      "name": "prob_threshold",
+      "type_": "parameter_input",
+      "label": "prob_threshold",
+      "annotation": "PoSTcode probability threshold.",
+      "tool_state": {
+        "name": "prob_threshold",
+        "parameter_type": "float",
+        "default": 0.7
+      },
+      "position": {
+        "top": 40,
+        "left": 40
+      },
+      "input_connections": {},
+      "inputs": [
+        {
+          "name": "prob_threshold",
+          "description": ""
+        }
+      ],
+      "outputs": [],
+      "workflow_outputs": [],
+      "post_job_actions": {}
+    },
+    "5": {
+      "id": 5,
+      "name": "ip_write_spatialdata",
+      "type_": "tool",
+      "label": "write_spatialdata",
+      "annotation": "Write the decoded spots and registered images to a SpatialData archive.",
+      "tool_state": {
+        "__page__": 0
+      },
+      "tool_id": "ip_write_spatialdata",
+      "position": {
+        "top": 50,
+        "left": 50
+      },
+      "input_connections": {
+        "decoded_table": [
+          {
+            "id": 0,
+            "output_name": "output"
+          }
+        ],
+        "nuclei_image": [
+          {
+            "id": 1,
+            "output_name": "output"
+          }
+        ],
+        "registered_images": [
+          {
+            "id": 2,
+            "output_name": "output"
+          }
+        ],
+        "metadata": [
+          {
+            "id": 3,
+            "output_name": "output"
+          }
+        ],
+        "prob_threshold": [
+          {
+            "id": 4,
+            "output_name": "output"
+          }
+        ]
+      },
+      "inputs": [],
+      "outputs": [],
+      "workflow_outputs": [
+        {
+          "label": "spatialdata",
+          "output_name": "output_archive"
+        }
+      ],
+      "post_job_actions": {}
+    }
+  },
+  "format-version": "0.1"
+}

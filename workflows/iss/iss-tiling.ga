@@ -1,0 +1,289 @@
+{
+  "name": "ISS: tiling",
+  "a_galaxy_workflow": "true",
+  "annotation": "Estimates the tile size from the anchor nuclei image and cuts all\nregistered images and anchors of an in-situ-sequencing (ISS) experiment\ninto non-overlapping, edge-padded tiles, with one coordinates table per\nsource image.\n\nThe element identifiers of the tile collection are\n`{source_image}-{tile_id}` (e.g., `r0-primary-c0-0`), and the element\nidentifiers of the coordinates collection name the source image\n(e.g., `r0-primary-c0`), as expected by the decoding subworkflow.\n\nPort of the tiling steps of the iss-nf pipeline (Vakili et al. 2025).\n",
+  "tags": [],
+  "license": "MIT",
+  "uuid": "5d2712d2-37f6-4a86-ae3e-5fc9d74458d6",
+  "creator": [
+    {
+      "name": "BMCV",
+      "class": "Organization"
+    }
+  ],
+  "comments": [],
+  "steps": {
+    "0": {
+      "id": 0,
+      "name": "registered_images",
+      "type_": "data_collection_input",
+      "label": "registered_images",
+      "annotation": "Registered and normalized images of each round (as produced by \"ISS: image registration\").",
+      "tool_state": {
+        "name": "registered_images",
+        "collection_type": "list:list"
+      },
+      "position": {
+        "top": 0,
+        "left": 0
+      },
+      "input_connections": {},
+      "inputs": [
+        {
+          "name": "registered_images",
+          "description": ""
+        }
+      ],
+      "outputs": [],
+      "workflow_outputs": [],
+      "post_job_actions": {}
+    },
+    "1": {
+      "id": 1,
+      "name": "normalized_anchor_dots",
+      "type_": "data_input",
+      "label": "normalized_anchor_dots",
+      "annotation": "Normalized anchor dots image.",
+      "tool_state": {
+        "name": "normalized_anchor_dots"
+      },
+      "position": {
+        "top": 10,
+        "left": 10
+      },
+      "input_connections": {},
+      "inputs": [
+        {
+          "name": "normalized_anchor_dots",
+          "description": ""
+        }
+      ],
+      "outputs": [],
+      "workflow_outputs": [],
+      "post_job_actions": {}
+    },
+    "2": {
+      "id": 2,
+      "name": "normalized_anchor_nuclei",
+      "type_": "data_input",
+      "label": "normalized_anchor_nuclei",
+      "annotation": "Normalized anchor nuclei image (the tile size is estimated from it).",
+      "tool_state": {
+        "name": "normalized_anchor_nuclei"
+      },
+      "position": {
+        "top": 20,
+        "left": 20
+      },
+      "input_connections": {},
+      "inputs": [
+        {
+          "name": "normalized_anchor_nuclei",
+          "description": ""
+        }
+      ],
+      "outputs": [],
+      "workflow_outputs": [],
+      "post_job_actions": {}
+    },
+    "3": {
+      "id": 3,
+      "name": "__FLATTEN__",
+      "type_": "tool",
+      "label": "flatten_images",
+      "annotation": "Flatten the per-round image collections into a single list.",
+      "tool_state": {
+        "__page__": 0,
+        "join_identifier": "-"
+      },
+      "tool_id": "__FLATTEN__",
+      "position": {
+        "top": 30,
+        "left": 30
+      },
+      "input_connections": {
+        "input": [
+          {
+            "id": 0,
+            "output_name": "output"
+          }
+        ]
+      },
+      "inputs": [],
+      "outputs": [],
+      "workflow_outputs": [],
+      "post_job_actions": {}
+    },
+    "4": {
+      "id": 4,
+      "name": "__BUILD_LIST__",
+      "type_": "tool",
+      "label": "build_anchors",
+      "annotation": "Collect the anchor images into a list.",
+      "tool_state": {
+        "__page__": 0
+      },
+      "tool_id": "__BUILD_LIST__",
+      "position": {
+        "top": 40,
+        "left": 40
+      },
+      "input_connections": {
+        "datasets_0|input": [
+          {
+            "id": 1,
+            "output_name": "output"
+          }
+        ],
+        "datasets_1|input": [
+          {
+            "id": 2,
+            "output_name": "output"
+          }
+        ]
+      },
+      "inputs": [],
+      "outputs": [],
+      "workflow_outputs": [],
+      "post_job_actions": {}
+    },
+    "5": {
+      "id": 5,
+      "name": "ip_tile_size_estimator",
+      "type_": "tool",
+      "label": "estimate_tile_size",
+      "annotation": "Estimate the tile size from the anchor nuclei image.",
+      "tool_state": {
+        "__page__": 0
+      },
+      "tool_id": "ip_tile_size_estimator",
+      "position": {
+        "top": 50,
+        "left": 50
+      },
+      "input_connections": {
+        "input_image": [
+          {
+            "id": 2,
+            "output_name": "output"
+          }
+        ]
+      },
+      "inputs": [],
+      "outputs": [],
+      "workflow_outputs": [
+        {
+          "label": "tile_qc",
+          "output_name": "output_html"
+        }
+      ],
+      "post_job_actions": {}
+    },
+    "6": {
+      "id": 6,
+      "name": "__MERGE_COLLECTION__",
+      "type_": "tool",
+      "label": "merge_tiling_inputs",
+      "annotation": "Merge the registered images and the anchors into a single list for tiling.",
+      "tool_state": {
+        "__page__": 0
+      },
+      "tool_id": "__MERGE_COLLECTION__",
+      "position": {
+        "top": 60,
+        "left": 60
+      },
+      "input_connections": {
+        "inputs_0|input": [
+          {
+            "id": 3,
+            "output_name": "output"
+          }
+        ],
+        "inputs_1|input": [
+          {
+            "id": 4,
+            "output_name": "output"
+          }
+        ]
+      },
+      "inputs": [],
+      "outputs": [],
+      "workflow_outputs": [],
+      "post_job_actions": {}
+    },
+    "7": {
+      "id": 7,
+      "name": "ip_slice_image",
+      "type_": "tool",
+      "label": "tile_images",
+      "annotation": "Cut every image into non-overlapping, zero-padded tiles of the estimated size.",
+      "tool_state": {
+        "__page__": 0,
+        "pad": true
+      },
+      "tool_id": "ip_slice_image",
+      "position": {
+        "top": 70,
+        "left": 70
+      },
+      "input_connections": {
+        "input_file": [
+          {
+            "id": 6,
+            "output_name": "output"
+          }
+        ],
+        "tile_size_table": [
+          {
+            "id": 5,
+            "output_name": "output_tile_size"
+          }
+        ]
+      },
+      "inputs": [],
+      "outputs": [],
+      "workflow_outputs": [
+        {
+          "label": "tile_coordinates",
+          "output_name": "coordinates"
+        }
+      ],
+      "post_job_actions": {}
+    },
+    "8": {
+      "id": 8,
+      "name": "__FLATTEN__",
+      "type_": "tool",
+      "label": "flatten_tiles",
+      "annotation": "Flatten the per-image tile collections into a single list.",
+      "tool_state": {
+        "__page__": 0,
+        "join_identifier": "-"
+      },
+      "tool_id": "__FLATTEN__",
+      "position": {
+        "top": 80,
+        "left": 80
+      },
+      "input_connections": {
+        "input": [
+          {
+            "id": 7,
+            "output_name": "slices"
+          }
+        ]
+      },
+      "inputs": [],
+      "outputs": [],
+      "workflow_outputs": [
+        {
+          "label": "tiles",
+          "output_name": "output"
+        }
+      ],
+      "post_job_actions": {}
+    }
+  },
+  "format-version": "0.1"
+}
