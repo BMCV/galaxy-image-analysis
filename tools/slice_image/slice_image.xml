@@ -22,6 +22,9 @@
         <requirement type="package" version="2.0">pandas</requirement>
         <requirement type="package" version="3.11">h5py</requirement>
     </requirements>
+    <required_files>
+        <include type="literal" path="slice_image.py"/>
+    </required_files>
     <command detect_errors="aggressive"><![CDATA[
 
         mkdir ./out &&
@@ -60,7 +63,7 @@
     ]]></command>
     <inputs>
         <param name="input_file" type="data" format="tiff,png" label="Input image"/>
-        <param name="replay_summary" type="data" format="tabular" optional="true" label="Replay a crop summary" help="Extract exactly the patches listed in a crop summary written by a previous run (deterministic reuse). All tiling and filtering parameters are ignored."/>
+        <param name="replay_summary" type="data" format="tabular,tsv" optional="true" label="Replay a crop summary" help="Extract exactly the patches listed in a crop summary written by a previous run (deterministic reuse). All tiling and filtering parameters are ignored."/>
         <param name="stride" type="integer" optional="true" value="16" min="1" label="Stride" help="Minimum offset between any two patches in pixels."/>
         <param name="patch_size" type="integer" optional="true" value="64" label="Patch width" help="Width of the patches in pixels."/>
         <param name="patch_size_y" type="integer" optional="true" min="1" label="Patch height" help="Height of the patches in pixels. If left empty, the patch width is used."/>
@@ -135,7 +138,11 @@
                 <expand macro="tests/intensity_image_diff/element" name="212.tiff" value="input_212.tiff" ftype="tiff"/>
                 <expand macro="tests/intensity_image_diff/element" name="267.tiff" value="input_267.tiff" ftype="tiff"/>
             </output_collection>
-            <output name="image_h5" ftype="h5"/>
+            <output name="image_h5" ftype="h5">
+                <assert_contents>
+                    <has_h5_keys keys="patches"/>
+                </assert_contents>
+            </output>
             <output name="crop_summary" ftype="tabular" value="res_summary.tsv"/>
         </test>
         <!-- Replay a crop summary: reproduces exactly the same patches -->
