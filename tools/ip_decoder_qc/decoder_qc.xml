@@ -1,0 +1,76 @@
+<tool id="ip_decoder_qc" name="Decoding QC report" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+    <description>for in-situ-sequencing spot decoding</description>
+    <macros>
+        <import>creators.xml</import>
+        <token name="@TOOL_VERSION@">0.0.1</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+    <creator>
+        <expand macro="creators/bmcv"/>
+    </creator>
+    <edam_operations>
+        <edam_operation>operation_3443</edam_operation>
+    </edam_operations>
+    <xrefs>
+        <xref type="bio.tools">galaxy_image_analysis</xref>
+    </xrefs>
+    <requirements>
+        <requirement type="package" version="2.2.2">numpy</requirement>
+        <requirement type="package" version="2.3.3">pandas</requirement>
+        <requirement type="package" version="3.10.3">matplotlib</requirement>
+        <requirement type="package" version="5.24.1">plotly</requirement>
+    </requirements>
+    <required_files>
+        <include type="glob" path="*.py"/>
+    </required_files>
+    <command detect_errors="aggressive">
+    <![CDATA[
+        python '$__tool_directory__/decoder_qc.py'
+        '$decoded_table'
+        '$metadata'
+        '$output_html'
+    ]]>
+    </command>
+    <inputs>
+        <param name="decoded_table" type="data" format="csv" label="Decoded spot table"
+               help="The merged decoded spot table (as produced by 'PoSTcode probabilistic decoding', or the starfish-only table as produced by 'Detect and decode spots (starfish)'). Spots are plotted at their xc/yc positions."/>
+        <param name="metadata" type="data" format="json" label="Experiment metadata"
+               help="Must contain 'empty_barcodes', 'invalid_codes', 'total_number_genes', and 'MICROM_PER_PX'; optionally 'desired_genes' and 'housekeepers'."/>
+    </inputs>
+    <outputs>
+        <data format="html" name="output_html" label="${tool.name} on ${on_string}: QC report"/>
+    </outputs>
+    <tests>
+        <test>
+            <param name="decoded_table" value="decoded.csv" ftype="csv"/>
+            <param name="metadata" value="experiment_metadata.json" ftype="json"/>
+            <output name="output_html" ftype="html">
+                <assert_contents>
+                    <has_text text="Summary of the starfish decoding"/>
+                    <has_text text="Summary of the PoSTcode decoding"/>
+                    <has_text text="GeneExpression-DecodedByStarfish"/>
+                    <has_text text="GeneExpression-DecodedByPoSTcode"/>
+                    <has_text text="Limit of blank" negate="true"/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+    <help>
+    **What it does**
+
+    Creates an HTML quality-control report for the decoded spots of an in-situ-sequencing (ISS) experiment. Both the starfish decoding (columns `target`, `passes_thresholds`) and, if present, the PoSTcode decoding (columns `target_postcode`, `passes_thresholds_postcode`) of the input table are reported side by side:
+
+    - summary statistics per method: number of detected and decoded spots, percentage of decoded spots, and the false discovery rate estimated from the empty barcodes,
+    - a spatial scatter plot of the decoded spots, with the desired genes (or the top-5 genes) highlighted, and a scale bar derived from the micrometers-per-pixel metadata,
+    - per-target spot counts on a logarithmic scale, with empty barcodes (red) and housekeeping genes (green) highlighted, and the estimate of the limit of blank (LoB, mean of the empty barcode counts plus 1.645 standard deviations),
+    - interactive bar plots of the spot counts of the housekeeping genes, the top-25 and bottom-25 genes, and the empty barcodes,
+    - for PoSTcode: the counts of the non-decoded spots.
+
+    If the input table contains a PoSTcode failure message (starting with `PoSTcode failed:`) instead of spot data, the report states the failure.
+
+    This replicates the decoding-QC step of the iss-nf pipeline (Vakili et al. 2025).
+    </help>
+    <citations>
+        <citation type="doi">10.1101/2025.10.16.682795</citation>
+    </citations>
+</tool>
