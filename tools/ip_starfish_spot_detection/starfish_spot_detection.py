@@ -15,6 +15,7 @@ using starfish (https://github.com/spacetx/starfish).
 import argparse
 import csv
 import os
+import re
 import shutil
 import tempfile
 
@@ -29,24 +30,179 @@ from starfish.spots import DecodeSpots, FindSpots
 from starfish.core.experiment.experiment import FieldOfView
 
 
-def join_coordinates(coordinates_files, output_csv):
-    """Concatenate coordinates tables into a single CSV with one header row.
+SPACE_TX_NAME_RE = re.compile(
+    r'(?P<img_type>.+)-f(?P<fov>\d+)-r(?P<round>\d+)-c(?P<ch>\d+)-z(?P<zplane>\d+)\.(?P<ext>.+)')
 
-    The input tables may be comma- or tab-separated (Galaxy converts CSV
-    inputs to the tabular format, i.e., tab-separated, when staging them).
+
+def read_table_rows(path):
+    """Read a comma- or tab-separated table (Galaxy converts CSV inputs to
+    tabular, i.e., tab-separated, when staging them)."""
+    with open(path) as fh:
+        first_line = fh.readline()
+    delimiter = '\t' if '\t' in first_line else ','
+    with open(path) as fh:
+        return list(csv.DictReader(fh, delimiter=delimiter))
+
+
+def parse_space_tx_name(name):
+    """Parse a tile name of the form {img_type}-f{fov}-r{round}-c{ch}-z{z}.{ext}."""
+    match = SPACE_TX_NAME_RE.fullmatch(name)
+    if not match:
+        return None
+    return {
+        'img_type': match.group('img_type'),
+        'fov': int(match.group('fov')),
+        'round': int(match.group('round')),
+        'ch': int(match.group('ch')),
+        'zplane': int(match.group('zplane')),
+    }
+
+
+def parse_source_identifier(identifier):
+    """Parse the image type (and, for primary images, the round and channel)
+    from a coordinates-table element identifier.
+
+    Supported conventions (image type, optionally followed by round/channel
+    tokens): `primary`, `primary-r1-c0`, `anchor_dots`, `anchor_nuclei`, ...
     """
-    columns = ['fov', 'round', 'ch', 'zplane',
-               'xc_min', 'yc_min', 'zc_min', 'xc_max', 'yc_max', 'zc_max']
-    with open(output_csv, 'w', newline='') as out_fh:
-        writer = csv.DictWriter(out_fh, fieldnames=columns)
-        writer.writeheader()
-        for coordinates_file in coordinates_files:
-            with open(coordinates_file) as in_fh:
-                first_line = in_fh.readline()
-                in_fh.seek(0)
-                delimiter = '\t' if '\t' in first_line else ','
-                for row in csv.DictReader(in_fh, delimiter=delimiter):
-                    writer.writerow({column: row[column] for column in columns})
+    stem = os.path.splitext(identifier)[0]
+    # anchor image types contain an underscore themselves
+    if 'anchor_dots' in stem:
+        return 'anchor_dots', None, None
+    if 'anchor_nuclei' in stem:
+        return 'anchor_nuclei', None, None
+    tokens = re.split(r'[-_]', stem)
+    img_type = tokens[0]
+    round_ = ch = None
+    for token in tokens[1:]:
+        match = re.fullmatch(r'r(\d+)', token)
+        if match:
+            round_ = int(match.group(1))
+        match = re.fullmatch(r'c(\d+)', token)
+        if match:
+            ch = int(match.group(1))
+    return img_type, round_, ch
+
+
+def collect_tile_entries(tile_dir, coordinates_files):
+    """Collect the tiles of the experiment with their SpaceTx names and
+    physical coordinates.
+
+    Two naming conventions are supported for the tiles (and matching
+    coordinates tables, which Galaxy preserves as element identifiers):
+
+    1. Standalone: tiles are named {img_type}-f{fov}-r{round}-c{ch}-z{z}.tiff
+       and the coordinates tables contain fov, round, ch, zplane, xc_min,
+       yc_min, zc_min, xc_max, yc_max, zc_max columns.
+    2. Workflow: the tiles of each source image are a flattened collection
+       (element identifiers {image_identifier}-{tile_id}, e.g.
+       primary-r1-c0-3.tiff) and the coordinates tables are the coordinate
+       outputs of the tiling step (tile_id, y_min, x_min, y_max, x_max),
+       identified by the source image identifier (e.g. primary-r1-c0; the
+       image type, and for primary images the round and channel, are parsed
+       from this identifier).
+    """
+    tile_names = sorted(
+        name for name in os.listdir(tile_dir)
+        if name.endswith(('.tiff', '.tif', '.png', '.jpg')))
+    coordinates_sources = []
+    for coordinates_file in coordinates_files:
+        identifier = os.path.splitext(os.path.basename(coordinates_file))[0]
+        coordinates_sources.append((identifier, coordinates_file))
+    # longest identifiers first so that prefix matching is unambiguous
+    coordinates_sources.sort(key=lambda item: len(item[0]), reverse=True)
+
+    entries = []
+    matched_tiles = set()
+    for identifier, coordinates_file in coordinates_sources:
+        rows = read_table_rows(coordinates_file)
+        if not rows:
+            continue
+        first_row = rows[0]
+        if 'round' in first_row and 'fov' in first_row:
+            # standalone convention: full SpaceTx coordinates; the tiles are
+            # named {img_type}-f{fov}-r{round}-c{ch}-z{z}.tiff. Tiles of
+            # different image types share (fov, round, ch, zplane) keys; a
+            # coordinates row then applies to all of them.
+            tiles_by_key = {}
+            for name in tile_names:
+                parsed = parse_space_tx_name(name)
+                if parsed:
+                    key = (parsed['fov'], parsed['round'], parsed['ch'], parsed['zplane'])
+                    tiles_by_key.setdefault(key, []).append((parsed['img_type'], name))
+                    matched_tiles.add(name)
+            for row in rows:
+                key = (int(row['fov']), int(row['round']), int(row['ch']), int(row['zplane']))
+                if key not in tiles_by_key:
+                    raise ValueError(
+                        f"No tile found for the coordinates row fov={row['fov']}, "
+                        f"round={row['round']}, ch={row['ch']}, zplane={row['zplane']}")
+                for img_type, tile_name in tiles_by_key[key]:
+                    entries.append({
+                        'name': tile_name,
+                        'img_type': img_type,
+                        'fov': key[0],
+                        'round': key[1],
+                        'ch': key[2],
+                        'zplane': key[3],
+                        'xc_min': float(row['xc_min']),
+                        'yc_min': float(row['yc_min']),
+                        'zc_min': float(row['zc_min']),
+                        'xc_max': float(row['xc_max']),
+                        'yc_max': float(row['yc_max']),
+                        'zc_max': float(row['zc_max']),
+                        'tile_path': os.path.join(tile_dir, tile_name),
+                    })
+            continue
+
+        # workflow convention: tiles of this source image are prefixed with
+        # the source image identifier
+        img_type, round_, ch = parse_source_identifier(identifier)
+        source_tiles = []
+        for name in tile_names:
+            if name in matched_tiles:
+                continue
+            if name.startswith(identifier + '-') or name.startswith(identifier + '_'):
+                trailing = name[len(identifier) + 1:]
+                fov = int(os.path.splitext(trailing)[0])
+                source_tiles.append((fov, name))
+                matched_tiles.add(name)
+        if not source_tiles:
+            raise ValueError(
+                f"No tiles found for the coordinates table '{identifier}'")
+        source_tiles.sort()
+        for fov, name in source_tiles:
+            row = next(row for row in rows if int(row['tile_id']) == fov)
+            if img_type == 'primary':
+                if round_ is None or ch is None:
+                    raise ValueError(
+                        "The element identifier of a primary-image coordinates "
+                        f"table must encode the round and channel ('primary-r{round_}-c{ch}'), "
+                        f"got '{identifier}'")
+                tile_round, tile_ch = round_, ch
+            else:
+                tile_round, tile_ch = 0, 0
+            entries.append({
+                'name': f"{img_type}-f{fov}-r{tile_round}-c{tile_ch}-z0.tiff",
+                'img_type': img_type,
+                'fov': fov,
+                'round': tile_round,
+                'ch': tile_ch,
+                'zplane': 0,
+                'xc_min': float(row['x_min']),
+                'yc_min': float(row['y_min']),
+                'zc_min': 0.0,
+                'xc_max': float(row['x_max']),
+                'yc_max': float(row['y_max']),
+                'zc_max': 0.0001,
+                'tile_path': os.path.join(tile_dir, name),
+            })
+
+    unmatched = [name for name in tile_names if name not in matched_tiles]
+    if unmatched:
+        raise ValueError(
+            "No coordinates table found for the tile(s): " + ', '.join(unmatched))
+    return entries
 
 
 def build_experiment(tile_dir, coordinates_files, codebook_path, output_dir):
@@ -61,11 +217,18 @@ def build_experiment(tile_dir, coordinates_files, codebook_path, output_dir):
     import json
 
     os.makedirs(output_dir, exist_ok=True)
-    joined_coordinates = os.path.join(output_dir, "coordinates.csv")
-    join_coordinates(coordinates_files, joined_coordinates)
+    entries = collect_tile_entries(tile_dir, coordinates_files)
 
-    tile_names = sorted(os.listdir(tile_dir))
-    image_types = sorted({name.split("-")[0] for name in tile_names if "-" in name})
+    joined_coordinates = os.path.join(output_dir, "coordinates.csv")
+    columns = ['fov', 'round', 'ch', 'zplane',
+               'xc_min', 'yc_min', 'zc_min', 'xc_max', 'yc_max', 'zc_max']
+    with open(joined_coordinates, 'w', newline='') as out_fh:
+        writer = csv.DictWriter(out_fh, fieldnames=columns)
+        writer.writeheader()
+        for entry in entries:
+            writer.writerow({column: entry[column] for column in columns})
+
+    image_types = sorted({entry['img_type'] for entry in entries})
 
     experiment = {
         "version": "5.0.0",
@@ -76,9 +239,10 @@ def build_experiment(tile_dir, coordinates_files, codebook_path, output_dir):
     for image_type in image_types:
         type_dir = os.path.join(output_dir, image_type)
         os.makedirs(type_dir, exist_ok=True)
-        for name in tile_names:
-            if name.startswith(image_type + "-"):
-                shutil.copy(os.path.join(tile_dir, name), os.path.join(type_dir, name))
+        for entry in entries:
+            if entry['img_type'] != image_type:
+                continue
+            shutil.copy(entry['tile_path'], os.path.join(type_dir, entry['name']))
         format_structured_dataset(type_dir, joined_coordinates, type_dir, ImageFormat.TIFF, in_place=True)
         # format_structured_dataset writes the tileset (<image_type>.json), the
         # per-FOV tilesets (<image_type>-fov_XXX.json), and the tiles into

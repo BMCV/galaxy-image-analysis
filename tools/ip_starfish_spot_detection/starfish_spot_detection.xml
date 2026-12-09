@@ -35,7 +35,8 @@
 
         #set $coordinate_paths = []
         #for $coords in $coordinates:
-            #silent $coordinate_paths.append(str($coords))
+            ln -s '$coords' './${coords.element_identifier}' &&
+            #silent $coordinate_paths.append('./' + str($coords.element_identifier))
         #end for
 
         python '$__tool_directory__/starfish_spot_detection.py'
@@ -56,9 +57,9 @@
     </command>
     <inputs>
         <param name="tiles" type="data" format="tiff" multiple="true" label="Tiled images"
-               help="All tiles to be formatted as a SpaceTx experiment, named {img_type}-f{fov}-r{round}-c{channel}-z0.tiff (as produced by 'Slice image into patches' with starfish-style tile naming)."/>
+               help="All tiles of the experiment. Two naming conventions are supported: (1) starfish-style tile names {img_type}-f{fov}-r{round}-c{channel}-z0.tiff together with full coordinates tables (columns fov,round,ch,zplane,xc_min,yc_min,zc_min,xc_max,yc_max,zc_max), or (2) the flattened tile collections of the workflow ('Slice image into patches' mapped over the images, tile names {source_image}-{tile_id}.tiff) together with the matching per-image coordinates tables (columns tile_id,y_min,x_min,y_max,x_max), whose element identifiers name the source image: primary-r{round}-c{channel} for primary images, anchor_dots for the dots anchor."/>
         <param name="coordinates" type="data" format="tabular" multiple="true" label="Tile coordinates"
-               help="Coordinates table(s) of the tiles (columns: fov,round,ch,zplane,xc_min,yc_min,zc_min,xc_max,yc_max,zc_max)."/>
+               help="Coordinates table(s) of the tiles; the element identifier of each table must match the source image (see above)."/>
         <param name="codebook" type="data" format="json" label="Codebook (SpaceTx format)"/>
         <param name="thresholds" type="text" value="0.005" label="Spot-detection threshold(s)"
                help="One or more thresholds (space-separated in the workflow builder). For threshold sweeps, provide several values; the per-FOV results are tagged with the threshold."/>
@@ -110,6 +111,30 @@
             </output_collection>
             <output_collection name="spot_traces" type="list">
                 <element name="fov_000.npy" file="fov_000.npy" ftype="binary" compare="sim_size" delta="100"/>
+            </output_collection>
+        </test>
+        <test>
+            <!-- workflow convention: flattened tile collections and per-image
+                 coordinates tables named after the source image -->
+            <param name="tiles" value="wf-tiles/primary-r0-c0-0.tiff,wf-tiles/primary-r0-c0-1.tiff,wf-tiles/primary-r0-c1-0.tiff,wf-tiles/primary-r0-c1-1.tiff,wf-tiles/primary-r1-c0-0.tiff,wf-tiles/primary-r1-c0-1.tiff,wf-tiles/primary-r1-c1-0.tiff,wf-tiles/primary-r1-c1-1.tiff,wf-tiles/anchor_dots-0.tiff,wf-tiles/anchor_dots-1.tiff"/>
+            <param name="coordinates" value="wf-coords/primary-r0-c0,wf-coords/primary-r0-c1,wf-coords/primary-r1-c0,wf-coords/primary-r1-c1,wf-coords/anchor_dots" ftype="tabular"/>
+            <param name="codebook" value="codebook.json"/>
+            <param name="thresholds" value="0.005"/>
+            <param name="mode|select" value="all"/>
+            <param name="local_registration" value="--no_local_registration"/>
+            <output_collection name="decoded_tables" type="list">
+                <element name="fov_000-starfish_results-0.005.csv" ftype="csv">
+                    <assert_contents>
+                        <has_text text="GeneA"/>
+                        <has_text text="GeneB"/>
+                    </assert_contents>
+                </element>
+                <element name="fov_001-starfish_results-0.005.csv" ftype="csv">
+                    <assert_contents>
+                        <has_text text="GeneA"/>
+                        <has_text text="GeneB"/>
+                    </assert_contents>
+                </element>
             </output_collection>
         </test>
     </tests>
