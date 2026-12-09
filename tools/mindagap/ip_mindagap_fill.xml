@@ -17,11 +17,15 @@
     <requirements>
         <requirement type="package" version="@TOOL_VERSION@">mindagap</requirement>
     </requirements>
+    <required_files>
+        <include type="literal" path="ip_mindagap_fill.py"/>
+    </required_files>
     <command detect_errors="aggressive"><![CDATA[
 
         cp '$input' input.tiff
 
-        && mindagap.py input.tiff
+        && python '$__tool_directory__/ip_mindagap_fill.py'
+        input.tiff
         '$box_size'
         '$rounds'
         -xt '$xtilesize'
@@ -30,7 +34,7 @@
             -yt '$ytilesize'
         #end if
 
-        && mv input_gridfilled.tiff '$output'
+        --output '$output'
 
     ]]></command>
     <inputs>
@@ -88,7 +92,8 @@
         for Molecular Cartography acquisitions).
 
         The tool is applied to single 2D images; run it on a collection of images to process a
-        batch of samples. Z-stacked images are processed slice by slice.
+        batch of samples. Z-stacked images are processed slice by slice. The output is written
+        as an uncompressed TIFF.
 
     ]]></help>
     <citations>

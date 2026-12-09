@@ -17,11 +17,15 @@
     <requirements>
         <requirement type="package" version="@TOOL_VERSION@">mindagap</requirement>
     </requirements>
+    <required_files>
+        <include type="literal" path="ip_mindagap_duplicate_finder.py"/>
+    </required_files>
     <command detect_errors="aggressive"><![CDATA[
 
         cp '$spot_table' input.txt
 
-        && duplicate_finder.py input.txt
+        && python '$__tool_directory__/ip_mindagap_duplicate_finder.py'
+        input.txt
         '$xtilesize'
         #if $ytilesize
             '$ytilesize'
@@ -39,7 +43,7 @@
 
     ]]></command>
     <inputs>
-        <param name="spot_table" type="data" format="tabular" label="Spot table" help="Tab-separated spot table with four columns: x, y, z (pixel coordinates), and gene name. Columns beyond the fourth are ignored."/>
+        <param name="spot_table" type="data" format="tabular,tsv" label="Spot table" help="Tab-separated spot table with four columns: x, y, z (pixel coordinates), and gene name. Columns beyond the fourth are ignored."/>
         <param name="xtilesize" type="integer" value="2144" min="1" label="X tile size" help="Distance between gridlines on the X axis, in pixels. Duplicates are searched around gridlines at multiples of this distance."/>
         <param name="ytilesize" type="integer" min="1" optional="true" label="Y tile size" help="Distance between gridlines on the Y axis, in pixels. If left empty, the X tile size is used."/>
         <conditional name="advanced">

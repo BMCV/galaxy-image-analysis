@@ -45,7 +45,7 @@
     ]]></command>
     <inputs>
         <param name="label_map" type="data" format="tiff" label="Label map" help="2-D label image, e.g. from a segmentation tool (background 0, one label per object)."/>
-        <param name="detections" type="data" format="tabular,csv" label="Detections" help="Table with one row per detection (e.g. a spot table), with a header line unless stated otherwise. The output keeps all columns and row order, with the assigned label appended as an extra column."/>
+        <param name="detections" type="data" format="tabular,csv,tsv" label="Detections" help="Table with one row per detection (e.g. a spot table), with a header line unless stated otherwise. The output keeps all columns and row order, with the assigned label appended as an extra column."/>
         <param name="x_column" type="data_column" data_ref="detections" label="X coordinate column"/>
         <param name="y_column" type="data_column" data_ref="detections" label="Y coordinate column"/>
         <param name="no_header" type="boolean" truevalue="true" falsevalue="false" checked="false" label="The detections table has no header line"/>
@@ -65,6 +65,7 @@
             <param name="detections" value="detections.tsv"/>
             <param name="x_column" value="1"/>
             <param name="y_column" value="2"/>
+            <param name="category_column" value="3"/>
             <output name="output" ftype="tabular" value="res_assigned.tsv"/>
         </test>
         <!-- Headerless table; out-of-bounds points are assigned label 0 -->
@@ -73,6 +74,7 @@
             <param name="detections" value="detections_noheader.tsv"/>
             <param name="x_column" value="1"/>
             <param name="y_column" value="2"/>
+            <param name="category_column" value="3"/>
             <param name="no_header" value="true"/>
             <output name="output" ftype="tabular" value="res_assigned_noheader.tsv"/>
         </test>

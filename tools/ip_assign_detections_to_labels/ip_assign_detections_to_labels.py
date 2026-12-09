@@ -1,9 +1,9 @@
 #!/usr/bin/env python
-#### Written for the Biomedical Computer Vision Group (BMCV), Heidelberg University.
-#### Assigns detections (points) to the labels of a label map: performs a
-#### point-to-label look-up and appends the label of the point as an extra
-#### column, preserving all input columns. Optionally produces a count matrix
-#### of the detections per label and category.
+# Written for the Biomedical Computer Vision Group (BMCV), Heidelberg University.
+# Assigns detections (points) to the labels of a label map: performs a
+# point-to-label look-up and appends the label of the point as an extra
+# column, preserving all input columns. Optionally produces a count matrix
+# of the detections per label and category.
 
 import argparse
 import math
@@ -14,8 +14,8 @@ import tifffile
 
 
 def resolve_column(table, token, what):
-    ## data_column parameters arrive as 1-based column numbers (as strings);
-    ## a non-numeric token is treated as a column name
+    # data_column parameters arrive as 1-based column numbers (as strings);
+    # a non-numeric token is treated as a column name
     if str(token).isdigit():
         number = int(token)
         if number < 1 or number > len(table.columns):
@@ -27,8 +27,8 @@ def resolve_column(table, token, what):
 
 
 def lookup_labels(label_image, x_values, y_values):
-    ## Look up the label at each point; points outside the image (or with
-    ## invalid coordinates) are assigned the background label 0
+    # Look up the label at each point; points outside the image (or with
+    # invalid coordinates) are assigned the background label 0
     height, width = label_image.shape
     labels = list()
     for x, y in zip(x_values, y_values):
@@ -67,28 +67,28 @@ if __name__ == "__main__":
     if args.output_counts and not args.counts:
         parser.error("--output_counts requires --counts")
 
-    ## Read the label map and squeeze singleton axes
+    # Read the label map and squeeze singleton axes
     label_image = tifffile.imread(args.label_map)
     label_image = np.squeeze(label_image)
     if label_image.ndim != 2:
         raise ValueError(f"The label map must be a 2-D image, got {label_image.ndim} dimensions after squeezing singleton axes")
 
-    ## Read the detections table, preserving the original columns and order
+    # Read the detections table, preserving the original columns and order
     detections = pd.read_csv(args.detections, sep=None, engine="python", header=0 if not args.no_header else None)
 
     x_column = resolve_column(detections, args.x_column, "X coordinate")
     y_column = resolve_column(detections, args.y_column, "Y coordinate")
     labels = lookup_labels(label_image, detections[x_column], detections[y_column])
 
-    ## Append the label column; with a header the column is named "label",
-    ## without a header the column is appended without a header entry
+    # Append the label column; with a header the column is named "label",
+    # without a header the column is appended without a header entry
     if not args.no_header and "label" in detections.columns:
         raise ValueError("The detections table already contains a 'label' column")
     result = detections.copy()
     result["label"] = labels
     result.to_csv(args.output, sep="\t", index=False, header=not args.no_header)
 
-    ## Optionally write the count matrix: rows = labels, columns = categories
+    # Optionally write the count matrix: rows = labels, columns = categories
     if args.counts:
         category_column = resolve_column(detections, args.category_column, "category")
         categories = detections[category_column].fillna("NA").astype(str)
