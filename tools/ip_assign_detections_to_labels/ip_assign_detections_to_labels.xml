@@ -1,0 +1,113 @@
+<tool id="ip_assign_detections_to_labels" name="Assign detections to labels" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+    <description>append the label at each point to a detections table</description>
+    <macros>
+        <import>creators.xml</import>
+        <token name="@TOOL_VERSION@">0.1.0</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+    <creator>
+        <expand macro="creators/bmcv"/>
+    </creator>
+    <edam_operations>
+        <edam_operation>operation_3799</edam_operation>
+    </edam_operations>
+    <xrefs>
+        <xref type="bio.tools">galaxy_image_analysis</xref>
+    </xrefs>
+    <requirements>
+        <requirement type="package" version="2.0">pandas</requirement>
+        <requirement type="package" version="1.24">numpy</requirement>
+        <requirement type="package" version="2022.3.25">tifffile</requirement>
+    </requirements>
+    <required_files>
+        <include type="literal" path="ip_assign_detections_to_labels.py"/>
+    </required_files>
+    <version_command><![CDATA[python '$__tool_directory__/ip_assign_detections_to_labels.py' --version]]></version_command>
+    <command detect_errors="aggressive"><![CDATA[
+
+        python '$__tool_directory__/ip_assign_detections_to_labels.py'
+        --label_map '$label_map'
+        --detections '$detections'
+        --x_column '$x_column'
+        --y_column '$y_column'
+        #if $no_header
+            --no_header
+        #end if
+        #if $category_column
+            --category_column '$category_column'
+        #end if
+        #if $produce_counts
+            --counts
+            --output_counts '$counts'
+        #end if
+        --output '$output'
+
+    ]]></command>
+    <inputs>
+        <param name="label_map" type="data" format="tiff" label="Label map" help="2-D label image, e.g. from a segmentation tool (background 0, one label per object)."/>
+        <param name="detections" type="data" format="tabular,csv" label="Detections" help="Table with one row per detection (e.g. a spot table), with a header line unless stated otherwise. The output keeps all columns and row order, with the assigned label appended as an extra column."/>
+        <param name="x_column" type="data_column" data_ref="detections" label="X coordinate column"/>
+        <param name="y_column" type="data_column" data_ref="detections" label="Y coordinate column"/>
+        <param name="no_header" type="boolean" truevalue="true" falsevalue="false" checked="false" label="The detections table has no header line"/>
+        <param name="category_column" type="data_column" data_ref="detections" optional="true" label="Category column" help="Column with a category per detection (e.g. gene names), used by the count matrix."/>
+        <param name="produce_counts" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Produce count matrix" help="Count matrix of the detections per label (rows) and category (columns). Requires a category column."/>
+    </inputs>
+    <outputs>
+        <data name="output" format="tabular" label="${tool.name} on ${on_string} (annotated detections)"/>
+        <data name="counts" format="tabular" label="${tool.name} on ${on_string} (count matrix)">
+            <filter>produce_counts</filter>
+        </data>
+    </outputs>
+    <tests>
+        <!-- Assign spots of a headered table to cells of a synthetic label map -->
+        <test>
+            <param name="label_map" value="labels.tiff"/>
+            <param name="detections" value="detections.tsv"/>
+            <param name="x_column" value="1"/>
+            <param name="y_column" value="2"/>
+            <output name="output" ftype="tabular" value="res_assigned.tsv"/>
+        </test>
+        <!-- Headerless table; out-of-bounds points are assigned label 0 -->
+        <test>
+            <param name="label_map" value="labels.tiff"/>
+            <param name="detections" value="detections_noheader.tsv"/>
+            <param name="x_column" value="1"/>
+            <param name="y_column" value="2"/>
+            <param name="no_header" value="true"/>
+            <output name="output" ftype="tabular" value="res_assigned_noheader.tsv"/>
+        </test>
+        <!-- Count matrix of detections per label and gene -->
+        <test>
+            <param name="label_map" value="labels.tiff"/>
+            <param name="detections" value="detections.tsv"/>
+            <param name="x_column" value="1"/>
+            <param name="y_column" value="2"/>
+            <param name="category_column" value="3"/>
+            <param name="produce_counts" value="true"/>
+            <output name="output" ftype="tabular" value="res_assigned.tsv"/>
+            <output name="counts" ftype="tabular" value="res_counts.tsv"/>
+        </test>
+    </tests>
+    <help><![CDATA[
+
+        **Assign detections to labels**
+
+        Performs a point-to-label look-up: for every row of the detections table, the
+        label of the label map at the point's coordinates is looked up and appended as
+        an extra *label* column. All input columns and the row order are preserved, so
+        genes, IDs and other metadata stay intact. Points outside the image or with
+        invalid coordinates are assigned the background label 0.
+
+        Typical use: assign detected spots (e.g. from molecular cartography or any spot
+        detection tool) to the cells of a segmentation label map. The count matrix
+        option additionally counts the detections per label and category (e.g. a
+        cell-by-gene count matrix).
+
+        Coordinates are rounded to the nearest pixel. For headerless tables the columns
+        are referenced by number (1-based); the output then also has no header line.
+
+    ]]></help>
+    <citations>
+        <citation type="doi">10.5281/zenodo.10650749</citation>
+    </citations>
+</tool>

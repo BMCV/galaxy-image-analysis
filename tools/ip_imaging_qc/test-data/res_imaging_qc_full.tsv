@@ -1,2 +1,0 @@
-sample_id	method	n_objects	area_mean	n_points	n_points_excluded	n_points_assigned	points_assigned_percent	points_assigned_per_object	labels_total	labels_below_min	labels_above_max
-sample1_cellpose	cellpose	3	2863.67	2512	0	114	4.54	38.0	3	1	0
