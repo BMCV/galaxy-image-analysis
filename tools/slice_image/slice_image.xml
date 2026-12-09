@@ -1,4 +1,4 @@
-<tool id="ip_slice_image" name="Slice image into patches" version="0.3-4" profile="20.05">
+<tool id="ip_slice_image" name="Slice image into patches" version="0.4-0" profile="20.05">
     <description></description>
     <macros>
         <import>creators.xml</import>
@@ -30,9 +30,14 @@
         --stride '$stride'
         --window_size '$patch_size'
         --bg_thresh '$bg_thresh'
+        --coordinates './coordinates.tsv'
 
         #if $n_thresh > 0:
             --n_thresh '$n_thresh'
+        #end if
+
+        #if $pad:
+            --pad
         #end if
 
         #if len('$seed') > 0:
@@ -43,17 +48,21 @@
 
     ]]></command>
     <inputs>
-        <param name="input_file" type="data" format="tiff,png" label="Input image"/> 
+        <param name="input_file" type="data" format="tiff,png" label="Input image"/>
         <param name="stride" type="integer" optional="true" value="16" min="1" label="Stride" help="Minimum offset between any two patches in pixels."/>
         <param name="patch_size" type="integer" optional="true" value="64" label="Patch size" help="Width of the patches in pixels (the height is identical)."/>
         <param name="bg_thresh" type="float" optional="true" value="0" min="0" label="Maximum patch homogeneity" help="If larger than 0, patches with a homogeneity above this threshold will be considered as purely background and discarded."/>
         <param name="n_thresh" type="integer" optional="true" label="Maximum number of patches" value="0" min="0" help="If larger than 0, only the specified number of patches will be retained (or less). Those will be selected randomly."/>
+        <param name="pad" type="boolean" checked="false" label="Include zero-padded edge patches" help="If enabled, a patch is generated at every grid position, including partial patches at the right/bottom image edges, which are zero-padded to the full patch size (exhaustive tiling). Requires the stride to be equal to the patch size for non-overlapping tiles. If disabled, only complete patches are generated (partial edge patches are omitted)."/>
         <param name="seed" type="hidden" value=""/>
     </inputs>
     <outputs>
         <collection name="slices" type="list" label="Slices obtained from input">
             <discover_datasets directory="out" format="tiff" pattern="__name__"/>
         </collection>
+        <data format="tabular" name="coordinates" from_work_dir="coordinates.tsv" label="${tool.name} on ${on_string}: patch coordinates">
+            <discover_datasets/>
+        </data>
     </outputs>
     <tests>
         <!-- Tests for TIFF input -->
@@ -68,6 +77,19 @@
                 <expand macro="tests/intensity_image_diff/element" name="212.tiff" value="input_212.tiff" ftype="tiff"/>
                 <expand macro="tests/intensity_image_diff/element" name="267.tiff" value="input_267.tiff" ftype="tiff"/>
             </output_collection>
+        </test>
+        <!-- Exhaustive tiling with zero-padded edge patches -->
+        <test>
+            <param name="input_file" value="input.tiff"/>
+            <param name="stride" value="128"/>
+            <param name="patch_size" value="128"/>
+            <param name="pad" value="true"/>
+            <output_collection name="slices" type="list">
+                <expand macro="tests/intensity_image_diff/element" name="0.tiff" value="padded_0.tiff" ftype="tiff"/>
+                <expand macro="tests/intensity_image_diff/element" name="2.tiff" value="padded_2.tiff" ftype="tiff"/>
+                <expand macro="tests/intensity_image_diff/element" name="14.tiff" value="padded_14.tiff" ftype="tiff"/>
+            </output_collection>
+            <output name="coordinates" value="padded_coordinates.tsv" ftype="tabular" compare="diff" lines_diff="2"/>
         </test>
         <!-- TODO: Add tests for PNG input -->
     </tests>
