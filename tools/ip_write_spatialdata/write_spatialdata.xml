@@ -1,0 +1,93 @@
+<tool id="ip_write_spatialdata" name="Write SpatialData" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+    <description>archive of ISS decoding results and registered images</description>
+    <macros>
+        <import>creators.xml</import>
+        <token name="@TOOL_VERSION@">0.0.1</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+    <creator>
+        <expand macro="creators/bmcv"/>
+    </creator>
+    <edam_operations>
+        <edam_operation>operation_3443</edam_operation>
+    </edam_operations>
+    <xrefs>
+        <xref type="bio.tools">spatialdata</xref>
+    </xrefs>
+    <requirements>
+        <requirement type="package" version="0.2.5">spatialdata</requirement>
+        <requirement type="package" version="2024.8.30">tifffile</requirement>
+        <requirement type="package" version="2.3.3">pandas</requirement>
+    </requirements>
+    <required_files>
+        <include type="glob" path="*.py"/>
+    </required_files>
+    <command detect_errors="aggressive">
+    <![CDATA[
+        #set $registered = []
+        #for $image in $registered_images:
+            ln -s '$image' './${image.element_identifier}' &&
+            #silent $registered.append('./' + str($image.element_identifier))
+        #end for
+
+        python '$__tool_directory__/write_spatialdata.py'
+        '$decoded_table'
+        '$nuclei_image'
+        ${' '.join($registered)}
+        '$metadata'
+        '$output_archive'
+        --prob_threshold $prob_threshold
+    ]]>
+    </command>
+    <inputs>
+        <param name="decoded_table" type="data" format="csv" label="Decoded spot table"
+               help="The merged decoded spot table (as produced by 'PoSTcode probabilistic decoding' or 'Detect and decode spots (starfish)'). Spots are stored at their xc/yc positions."/>
+        <param name="nuclei_image" type="data" format="tiff" label="Normalized nuclei image"
+               help="The normalized nuclei image of the tile (as produced by 'Normalize image intensity'), stored as the org_dapi_img element."/>
+        <param name="registered_images" type="data" format="tiff" multiple="true" optional="true"
+               label="Registered DAPI images"
+               help="The registered DAPI image of each round, named registered_{round}_DAPI.tiff (as produced by 'Register image'), stored as reg_dapi_{round}_img elements."/>
+        <param name="metadata" type="data" format="json" label="Experiment metadata"
+               help="Optionally contains 'desired_genes', for which separate points elements are created."/>
+        <param name="prob_threshold" type="float" value="0.7" min="0" max="1" label="Probability threshold"
+               help="Spots whose PoSTcode probability is at most this value are not included."/>
+    </inputs>
+    <outputs>
+        <data format="spatialdata.zip" name="output_archive" label="${tool.name} on ${on_string}: SpatialData archive"/>
+    </outputs>
+    <tests>
+        <test>
+            <param name="decoded_table" value="decoded.csv" ftype="csv"/>
+            <param name="nuclei_image" value="norm_0_nuclei.tiff" ftype="tiff"/>
+            <param name="registered_images" value="registered_0_DAPI.tiff,registered_1_DAPI.tiff"/>
+            <param name="metadata" value="experiment_metadata.json" ftype="json"/>
+            <output name="output_archive" ftype="spatialdata.zip">
+                <assert_contents>
+                    <has_archive_member path="spatialdata_processed/\.zgroup"/>
+                    <has_archive_member path="spatialdata_processed/images/"/>
+                    <has_archive_member path="spatialdata_processed/points/"/>
+                    <has_archive_member path="spatialdata_processed/points/transcripts/"/>
+                    <has_archive_member path="spatialdata_processed/points/GeneA/"/>
+                </assert_contents>
+            </output>
+        </test>
+    </tests>
+    <help>
+    **What it does**
+
+    Writes the results of an in-situ-sequencing (ISS) decoding run to a `SpatialData` zarr store (https://spatialdata.scverse.org), packaged as a single zipped archive (Galaxy datatype `spatialdata.zip`) for visualization and downstream analysis, e.g., in the SpatialData viewers or `spatialdata`/`scanpy` workflows.
+
+    The archive contains:
+
+    - `transcripts`: the decoded spots as points (at their xc/yc positions, with the assigned target as feature key; only spots that passed the decoding thresholds and exceed the probability threshold),
+    - `org_dapi_img`: the normalized nuclei image,
+    - `reg_dapi_{round}_img`: the registered DAPI image of each round,
+    - one points element per gene listed in the 'desired_genes' of the experiment metadata.
+
+    This replicates the SpatialData-export step of the iss-nf pipeline (Vakili et al. 2025).
+    </help>
+    <citations>
+        <citation type="doi">10.1101/2025.10.16.682795</citation>
+        <citation type="doi">10.1038/s41592-024-02215-9</citation>
+    </citations>
+</tool>

@@ -1,0 +1,16 @@
+{
+    "invalid_codes": [
+        "infeasible",
+        "background",
+        "nan",
+        "NaN"
+    ],
+    "empty_barcodes": [
+        "Fake1"
+    ],
+    "total_number_genes": 2,
+    "desired_genes": [
+        "GeneA",
+        "GeneB"
+    ]
+}
