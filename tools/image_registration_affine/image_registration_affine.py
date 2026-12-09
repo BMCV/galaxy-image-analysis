@@ -15,7 +15,7 @@ from scipy.optimize import least_squares
 from scipy.signal import convolve2d
 from skimage.color import rgb2gray, rgba2rgb
 from skimage.filters import gaussian
-from skimage.transform import ProjectiveTransform
+from skimage.transform import ProjectiveTransform, rescale
 
 
 def _stackcopy(a, b):
@@ -46,11 +46,20 @@ def warp_coords_batch(coord_map, shape, dtype=np.float64, batch_size=1000000):
     return coords
 
 
-def affine_registration(params, moving, fixed, metric='mae'):
+def _params_to_tmat(params, mode):
+    """Build a homogeneous 3x3 transformation matrix from the flat parameter vector."""
     tmat = np.eye(3)
-    tmat[0, :] = params.take([0, 1, 2])
-    tmat[1, :] = params.take([3, 4, 5])
+    if mode == 'translation':
+        tmat[0, 2] = params[0]
+        tmat[1, 2] = params[1]
+    else:
+        tmat[0, :] = params.take([0, 1, 2])
+        tmat[1, :] = params.take([3, 4, 5])
+    return tmat
 
+
+def affine_registration(params, moving, fixed, metric='mae', mode='affine'):
+    tmat = _params_to_tmat(params, mode)
     trans = ProjectiveTransform(matrix=tmat)
     warped_coords = warp_coords_batch(trans, fixed.shape)
     t = map_coordinates(moving, warped_coords, mode='nearest')
@@ -95,19 +104,30 @@ def read_img_as_gray(fn):
     return im
 
 
-def image_registration(fn_moving, fn_fixed, fn_out, smooth_sigma=3, metric='lcc'):
+def image_registration(fn_moving, fn_fixed, fn_out, smooth_sigma=3, metric='lcc', mode='affine', downscale=1):
     moving = read_img_as_gray(fn_moving)
     fixed = read_img_as_gray(fn_fixed)
 
     moving = gaussian(moving, sigma=smooth_sigma)
     fixed = gaussian(fixed, sigma=smooth_sigma)
 
-    x = np.array([1, 0, 0, 0, 1, 0], dtype='float64')
-    result = least_squares(affine_registration, x, args=(moving, fixed, metric))
+    if downscale > 1:
+        moving = rescale(moving, 1.0 / downscale, anti_aliasing=True)
+        fixed = rescale(fixed, 1.0 / downscale, anti_aliasing=True)
 
-    tmat = np.eye(3)
-    tmat[0, :] = result.x.take([0, 1, 2])
-    tmat[1, :] = result.x.take([3, 4, 5])
+    if mode == 'translation':
+        x0 = np.array([0, 0], dtype='float64')
+    else:
+        x0 = np.array([1, 0, 0, 0, 1, 0], dtype='float64')
+    result = least_squares(affine_registration, x0, args=(moving, fixed, metric, mode))
+
+    tmat = _params_to_tmat(result.x, mode)
+
+    if downscale > 1:
+        # The transformation was estimated on downsampled images; express it in
+        # full-resolution coordinates: T_full = S @ T_small @ S^-1 with S = downscale * I.
+        scale = np.diag([float(downscale), float(downscale), 1.0])
+        tmat = scale @ tmat @ np.linalg.inv(scale)
 
     tmat = np.linalg.inv(tmat)
 
@@ -122,6 +142,10 @@ if __name__ == "__main__":
     parser.add_argument("fn_tmat", help="Path to the output file for saving the transformation matrix")
     parser.add_argument("sigma", type=float, help="Sigma of Gaussian filter for smoothing input images")
     parser.add_argument("metric", help="Image similarity metric")
+    parser.add_argument("mode", nargs="?", default="affine", choices=["affine", "translation"],
+                        help="Transformation model: 'affine' (6 degrees of freedom) or 'translation' (rigid shift, 2 degrees of freedom)")
+    parser.add_argument("downscale", nargs="?", type=int, default=1,
+                        help="Estimate the transformation on images downsampled by this factor (default: 1, no downsampling)")
     args = parser.parse_args()
 
-    image_registration(args.fn_moving, args.fn_fixed, args.fn_tmat, args.sigma, args.metric)
+    image_registration(args.fn_moving, args.fn_fixed, args.fn_tmat, args.sigma, args.metric, args.mode, args.downscale)
