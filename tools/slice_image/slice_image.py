@@ -79,6 +79,9 @@ def slice_image(input_file, out_folder, window_size=64, stride=1, bg_thresh=1, l
                 continue
 
         res = skimage.util.img_as_uint(patch)  # Attention: precision loss
+        if res.ndim == 3 and res.shape[2] == 1:
+            # single-channel patches are saved as 2D images
+            res = res[:, :, 0]
         skimage.io.imsave(os.path.join(out_folder, "%d.tiff" % index), res, plugin='tifffile')
 
         # ROI of the window in the original image (before any padding)
