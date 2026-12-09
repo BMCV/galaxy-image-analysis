@@ -62,8 +62,9 @@ def parse_source_identifier(identifier):
     """Parse the image type (and, for primary images, the round and channel)
     from a coordinates-table element identifier.
 
-    Supported conventions (image type, optionally followed by round/channel
-    tokens): `primary`, `primary-r1-c0`, `anchor_dots`, `anchor_nuclei`, ...
+    Supported conventions (image type, optionally interleaved with round/channel
+    tokens): `primary`, `primary-r1-c0`, `r1-primary-c0`, `anchor_dots`,
+    `anchor_nuclei`, ...
     """
     stem = os.path.splitext(identifier)[0]
     # anchor image types contain an underscore themselves
@@ -72,15 +73,19 @@ def parse_source_identifier(identifier):
     if 'anchor_nuclei' in stem:
         return 'anchor_nuclei', None, None
     tokens = re.split(r'[-_]', stem)
-    img_type = tokens[0]
+    img_type = None
     round_ = ch = None
-    for token in tokens[1:]:
+    for token in tokens:
         match = re.fullmatch(r'r(\d+)', token)
         if match:
             round_ = int(match.group(1))
+            continue
         match = re.fullmatch(r'c(\d+)', token)
         if match:
             ch = int(match.group(1))
+            continue
+        if img_type is None:
+            img_type = token
     return img_type, round_, ch
 
 

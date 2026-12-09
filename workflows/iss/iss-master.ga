@@ -1,10 +1,10 @@
 {
   "name": "ISS: in situ sequencing",
   "a_galaxy_workflow": "true",
-  "annotation": "End-to-end decoding of in-situ-sequencing (ISS) image data into a\ntranscript map: round-to-anchor registration and normalization, tiling\ninto non-overlapping edge-padded tiles, spot detection and decoding\nwith starfish (threshold sweep and FDR-based threshold pick),\nprobabilistic re-decoding with PoSTcode, a QC report, and export to a\nSpatialData archive.\n\nInputs (element-identifier conventions in brackets):\n\n- `round_images`: a nested collection (list of lists); the outer\n  elements are the imaging rounds (identifiers `r0`, `r1`, ...), the\n  inner elements are the images of the round: the round DAPI image\n  (identifier `nuclei`) and the primary images (identifiers\n  `primary-c0`, `primary-c1`, ...).\n- `anchor_dots`, `anchor_nuclei`: the untransformed anchor images.\n- `codebook`: the codebook in SpaceTx format (JSON).\n- `experiment_metadata`: the experiment metadata (JSON).\n\nPort of the iss-nf pipeline (Vakili et al. 2025). The subworkflows\n\"ISS: image registration\", \"ISS: tiling\", \"ISS: decoding\", and\n\"ISS: SpatialData export\" are embedded and also available separately.\n",
+  "annotation": "End-to-end decoding of in-situ-sequencing (ISS) image data into a\ntranscript map: round-to-anchor registration and normalization, tiling\ninto non-overlapping edge-padded tiles, spot detection and decoding\nwith starfish (threshold sweep and FDR-based threshold pick),\nprobabilistic re-decoding with PoSTcode, a QC report, and export to a\nSpatialData archive.\n\nInputs (element-identifier conventions in brackets):\n\n- `round_primary_images`: a nested collection (list of lists); the\n  outer elements are the imaging rounds (identifiers `r0`, `r1`, ...),\n  the inner elements are the primary images of the round (identifiers\n  `primary-c0`, `primary-c1`, ...).\n- `round_dapi_images`: the DAPI image of each round (identifiers\n  `r0`, `r1`, ...).\n- `anchor_dots`, `anchor_nuclei`: the untransformed anchor images.\n- `codebook`: the codebook in SpaceTx format (JSON).\n- `experiment_metadata`: the experiment metadata (JSON).\n\nPort of the iss-nf pipeline (Vakili et al. 2025). The subworkflows\n\"ISS: image registration\", \"ISS: tiling\", \"ISS: decoding\", and\n\"ISS: SpatialData export\" are embedded and also available separately.\n",
   "tags": [],
   "license": "MIT",
-  "uuid": "2084d156-3de9-4e49-ba70-f4cb52932d36",
+  "uuid": "45e8f337-74b4-4e7e-a0d8-d15f90dba6fc",
   "creator": [
     {
       "name": "BMCV",
@@ -15,12 +15,12 @@
   "steps": {
     "0": {
       "id": 0,
-      "name": "round_images",
+      "name": "round_primary_images",
       "type_": "data_collection_input",
-      "label": "round_images",
-      "annotation": "Images of each round (outer: rounds `r0`, `r1`, ...; inner: `nuclei`, `primary-c0`, ...).",
+      "label": "round_primary_images",
+      "annotation": "Primary images of each round (outer: rounds `r0`, `r1`, ...; inner: `primary-c0`, `primary-c1`, ...).",
       "tool_state": {
-        "name": "round_images",
+        "name": "round_primary_images",
         "collection_type": "list:list"
       },
       "position": {
@@ -30,7 +30,7 @@
       "input_connections": {},
       "inputs": [
         {
-          "name": "round_images",
+          "name": "round_primary_images",
           "description": ""
         }
       ],
@@ -40,6 +40,31 @@
     },
     "1": {
       "id": 1,
+      "name": "round_dapi_images",
+      "type_": "data_collection_input",
+      "label": "round_dapi_images",
+      "annotation": "DAPI image of each round (identifiers `r0`, `r1`, ...).",
+      "tool_state": {
+        "name": "round_dapi_images",
+        "collection_type": "list"
+      },
+      "position": {
+        "top": 10,
+        "left": 10
+      },
+      "input_connections": {},
+      "inputs": [
+        {
+          "name": "round_dapi_images",
+          "description": ""
+        }
+      ],
+      "outputs": [],
+      "workflow_outputs": [],
+      "post_job_actions": {}
+    },
+    "2": {
+      "id": 2,
       "name": "anchor_dots",
       "type_": "data_input",
       "label": "anchor_dots",
@@ -48,8 +73,8 @@
         "name": "anchor_dots"
       },
       "position": {
-        "top": 10,
-        "left": 10
+        "top": 20,
+        "left": 20
       },
       "input_connections": {},
       "inputs": [
@@ -62,8 +87,8 @@
       "workflow_outputs": [],
       "post_job_actions": {}
     },
-    "2": {
-      "id": 2,
+    "3": {
+      "id": 3,
       "name": "anchor_nuclei",
       "type_": "data_input",
       "label": "anchor_nuclei",
@@ -72,8 +97,8 @@
         "name": "anchor_nuclei"
       },
       "position": {
-        "top": 20,
-        "left": 20
+        "top": 30,
+        "left": 30
       },
       "input_connections": {},
       "inputs": [
@@ -86,8 +111,8 @@
       "workflow_outputs": [],
       "post_job_actions": {}
     },
-    "3": {
-      "id": 3,
+    "4": {
+      "id": 4,
       "name": "codebook",
       "type_": "data_input",
       "label": "codebook",
@@ -96,8 +121,8 @@
         "name": "codebook"
       },
       "position": {
-        "top": 30,
-        "left": 30
+        "top": 40,
+        "left": 40
       },
       "input_connections": {},
       "inputs": [
@@ -110,8 +135,8 @@
       "workflow_outputs": [],
       "post_job_actions": {}
     },
-    "4": {
-      "id": 4,
+    "5": {
+      "id": 5,
       "name": "experiment_metadata",
       "type_": "data_input",
       "label": "experiment_metadata",
@@ -120,8 +145,8 @@
         "name": "experiment_metadata"
       },
       "position": {
-        "top": 40,
-        "left": 40
+        "top": 50,
+        "left": 50
       },
       "input_connections": {},
       "inputs": [
@@ -134,8 +159,8 @@
       "workflow_outputs": [],
       "post_job_actions": {}
     },
-    "5": {
-      "id": 5,
+    "6": {
+      "id": 6,
       "name": "thresholds",
       "type_": "parameter_input",
       "label": "thresholds",
@@ -146,8 +171,8 @@
         "default": "0.002 0.00236 0.0028 0.00331 0.00391 0.00462 0.00545 0.00644 0.00761 0.009"
       },
       "position": {
-        "top": 50,
-        "left": 50
+        "top": 60,
+        "left": 60
       },
       "input_connections": {},
       "inputs": [
@@ -160,8 +185,8 @@
       "workflow_outputs": [],
       "post_job_actions": {}
     },
-    "6": {
-      "id": 6,
+    "7": {
+      "id": 7,
       "name": "n_calibration_tiles",
       "type_": "parameter_input",
       "label": "n_calibration_tiles",
@@ -172,8 +197,8 @@
         "default": 5
       },
       "position": {
-        "top": 60,
-        "left": 60
+        "top": 70,
+        "left": 70
       },
       "input_connections": {},
       "inputs": [
@@ -186,8 +211,8 @@
       "workflow_outputs": [],
       "post_job_actions": {}
     },
-    "7": {
-      "id": 7,
+    "8": {
+      "id": 8,
       "name": "prob_threshold",
       "type_": "parameter_input",
       "label": "prob_threshold",
@@ -198,8 +223,8 @@
         "default": 0.7
       },
       "position": {
-        "top": 70,
-        "left": 70
+        "top": 80,
+        "left": 80
       },
       "input_connections": {},
       "inputs": [
@@ -212,36 +237,43 @@
       "workflow_outputs": [],
       "post_job_actions": {}
     },
-    "8": {
-      "id": 8,
+    "9": {
+      "id": 9,
       "type_": "subworkflow",
       "label": "registration",
       "annotation": "Register the images of each round to the anchors and normalize the intensities.",
       "tool_state": {},
       "position": {
-        "top": 80,
-        "left": 80
+        "top": 90,
+        "left": 90
       },
       "input_connections": {
-        "round_images": [
+        "round_primary_images": [
           {
             "id": 0,
             "output_name": "output",
             "input_subworkflow_step_id": 0
           }
         ],
-        "anchor_dots": [
+        "round_dapi_images": [
           {
             "id": 1,
             "output_name": "output",
             "input_subworkflow_step_id": 1
           }
         ],
-        "anchor_nuclei": [
+        "anchor_dots": [
           {
             "id": 2,
             "output_name": "output",
             "input_subworkflow_step_id": 2
+          }
+        ],
+        "anchor_nuclei": [
+          {
+            "id": 3,
+            "output_name": "output",
+            "input_subworkflow_step_id": 3
           }
         ]
       },
@@ -257,19 +289,26 @@
       "subworkflow": {
         "name": "ISS: image registration",
         "a_galaxy_workflow": "true",
-        "annotation": "Registers the images of each imaging round of an in-situ-sequencing (ISS)\nexperiment to the anchor images and robustly normalizes the intensities.\n\nInputs (element-identifier conventions in brackets):\n\n- `round_images`: a nested collection (list of lists); the outer elements\n  are the imaging rounds (identifiers `r0`, `r1`, ...), the inner elements\n  are the images of the round: the round DAPI image (identifier `nuclei`)\n  and the primary images (identifiers `primary-c0`, `primary-c1`, ...).\n- `anchor_dots`: the untransformed anchor dots image.\n- `anchor_nuclei`: the untransformed anchor nuclei image.\n\nFor each round, a rigid translation is learned from the round DAPI image\nagainst the anchor nuclei image (on 5x downsampled images) and applied to\nall images of the round. All registered images and the anchor images are\nthen robustly normalized (percentile min-max to [0, 1]). Per round, the\nregistered DAPI image is overlaid with the anchor nuclei image as a\nregistration QC image.\n\nPort of the registration steps of the iss-nf pipeline (Vakili et al. 2025).\n",
+        "annotation": "Registers the images of each imaging round of an in-situ-sequencing (ISS)\nexperiment to the anchor images and robustly normalizes the intensities.\n\nInputs (element-identifier conventions in brackets):\n\n- `round_primary_images`: a nested collection (list of lists); the outer\n  elements are the imaging rounds (identifiers `r0`, `r1`, ...), the inner\n  elements are the primary images of the round (identifiers `primary-c0`,\n  `primary-c1`, ...).\n- `round_dapi_images`: the DAPI image of each round (identifiers `r0`,\n  `r1`, ..., matching the outer identifiers of `round_primary_images`).\n- `anchor_dots`: the untransformed anchor dots image.\n- `anchor_nuclei`: the untransformed anchor nuclei image.\n\nFor each round, a rigid translation is learned from the round DAPI image\nagainst the anchor nuclei image (on 5x downsampled images) and applied to\nall primary images and to the round DAPI image. All registered images and\nthe anchor images are then robustly normalized (percentile min-max to\n[0, 1]). Per round, the registered DAPI image is overlaid with the anchor\nnuclei image as a registration QC image.\n\nPort of the registration steps of the iss-nf pipeline (Vakili et al. 2025).\n",
         "tags": [],
-        "uuid": "20872959-34d2-44c8-80f2-def68363ff96",
+        "license": "MIT",
+        "uuid": "3264216b-b864-4b2b-9eb7-1d0d5a94b0d7",
+        "creator": [
+          {
+            "name": "BMCV",
+            "class": "Organization"
+          }
+        ],
         "comments": [],
         "steps": {
           "0": {
             "id": 0,
-            "name": "round_images",
+            "name": "round_primary_images",
             "type_": "data_collection_input",
-            "label": "round_images",
-            "annotation": "Images of each round (outer: rounds `r0`, `r1`, ...; inner: `nuclei`, `primary-c0`, ...).",
+            "label": "round_primary_images",
+            "annotation": "Primary images of each round (outer: rounds `r0`, `r1`, ...; inner: `primary-c0`, `primary-c1`, ...).",
             "tool_state": {
-              "name": "round_images",
+              "name": "round_primary_images",
               "collection_type": "list:list"
             },
             "position": {
@@ -279,7 +318,7 @@
             "input_connections": {},
             "inputs": [
               {
-                "name": "round_images",
+                "name": "round_primary_images",
                 "description": ""
               }
             ],
@@ -289,6 +328,31 @@
           },
           "1": {
             "id": 1,
+            "name": "round_dapi_images",
+            "type_": "data_collection_input",
+            "label": "round_dapi_images",
+            "annotation": "DAPI image of each round (identifiers `r0`, `r1`, ...).",
+            "tool_state": {
+              "name": "round_dapi_images",
+              "collection_type": "list"
+            },
+            "position": {
+              "top": 10,
+              "left": 10
+            },
+            "input_connections": {},
+            "inputs": [
+              {
+                "name": "round_dapi_images",
+                "description": ""
+              }
+            ],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+          },
+          "2": {
+            "id": 2,
             "name": "anchor_dots",
             "type_": "data_input",
             "label": "anchor_dots",
@@ -297,8 +361,8 @@
               "name": "anchor_dots"
             },
             "position": {
-              "top": 10,
-              "left": 10
+              "top": 20,
+              "left": 20
             },
             "input_connections": {},
             "inputs": [
@@ -311,8 +375,8 @@
             "workflow_outputs": [],
             "post_job_actions": {}
           },
-          "2": {
-            "id": 2,
+          "3": {
+            "id": 3,
             "name": "anchor_nuclei",
             "type_": "data_input",
             "label": "anchor_nuclei",
@@ -321,8 +385,8 @@
               "name": "anchor_nuclei"
             },
             "position": {
-              "top": 20,
-              "left": 20
+              "top": 30,
+              "left": 30
             },
             "input_connections": {},
             "inputs": [
@@ -331,35 +395,6 @@
                 "description": ""
               }
             ],
-            "outputs": [],
-            "workflow_outputs": [],
-            "post_job_actions": {}
-          },
-          "3": {
-            "id": 3,
-            "name": "__EXTRACT_DATASET__",
-            "type_": "tool",
-            "label": "extract_dapis",
-            "annotation": "Extract the round DAPI image (`nuclei`) of each round.",
-            "tool_state": {
-              "__page__": 0,
-              "which|which_dataset": "by_identifier",
-              "which|identifier": "nuclei"
-            },
-            "tool_id": "__EXTRACT_DATASET__",
-            "position": {
-              "top": 30,
-              "left": 30
-            },
-            "input_connections": {
-              "input": [
-                {
-                  "id": 0,
-                  "output_name": "output"
-                }
-              ]
-            },
-            "inputs": [],
             "outputs": [],
             "workflow_outputs": [],
             "post_job_actions": {}
@@ -383,13 +418,13 @@
             "input_connections": {
               "fn_moving": [
                 {
-                  "id": 3,
+                  "id": 1,
                   "output_name": "output"
                 }
               ],
               "fn_fixed": [
                 {
-                  "id": 2,
+                  "id": 3,
                   "output_name": "output"
                 }
               ]
@@ -402,15 +437,15 @@
           "5": {
             "id": 5,
             "type_": "subworkflow",
-            "label": "register_round",
-            "annotation": "Register and normalize all images of one round, and create the registration QC overlay.",
+            "label": "register_primaries",
+            "annotation": "Register and normalize all primary images of one round.",
             "tool_state": {},
             "position": {
               "top": 50,
               "left": 50
             },
             "input_connections": {
-              "round_images": [
+              "round_primaries": [
                 {
                   "id": 0,
                   "output_name": "output",
@@ -426,7 +461,7 @@
               ],
               "anchor_nuclei": [
                 {
-                  "id": 2,
+                  "id": 3,
                   "output_name": "output",
                   "input_subworkflow_step_id": 2
                 }
@@ -436,16 +471,8 @@
             "outputs": [],
             "workflow_outputs": [
               {
-                "label": "registered_images",
-                "output_name": "normalized_images"
-              },
-              {
-                "label": "registered_round_dapis",
-                "output_name": "normalized_dapi"
-              },
-              {
-                "label": "registration_qc",
-                "output_name": "registration_qc"
+                "label": "registered_primary_images",
+                "output_name": "registered_primaries"
               }
             ],
             "post_job_actions": {},
@@ -454,17 +481,17 @@
               "a_galaxy_workflow": "true",
               "annotation": "",
               "tags": [],
-              "uuid": "3f054b21-12f2-40c5-8556-30f896aacccf",
+              "uuid": "8eb90bf9-29a4-4f72-bb7c-68f1d4383890",
               "comments": [],
               "steps": {
                 "0": {
                   "id": 0,
-                  "name": "round_images",
+                  "name": "round_primaries",
                   "type_": "data_collection_input",
-                  "label": "round_images",
+                  "label": "round_primaries",
                   "annotation": "",
                   "tool_state": {
-                    "name": "round_images",
+                    "name": "round_primaries",
                     "collection_type": "list"
                   },
                   "position": {
@@ -474,7 +501,7 @@
                   "input_connections": {},
                   "inputs": [
                     {
-                      "name": "round_images",
+                      "name": "round_primaries",
                       "description": ""
                     }
                   ],
@@ -532,24 +559,34 @@
                 },
                 "3": {
                   "id": 3,
-                  "name": "__EXTRACT_DATASET__",
+                  "name": "ip_projective_transformation",
                   "type_": "tool",
-                  "label": "extract_dapi",
+                  "label": "warp",
                   "annotation": "",
                   "tool_state": {
-                    "__page__": 0,
-                    "which|which_dataset": "by_identifier",
-                    "which|identifier": "nuclei"
+                    "__page__": 0
                   },
-                  "tool_id": "__EXTRACT_DATASET__",
+                  "tool_id": "ip_projective_transformation",
                   "position": {
                     "top": 30,
                     "left": 30
                   },
                   "input_connections": {
-                    "input": [
+                    "moving": [
                       {
                         "id": 0,
+                        "output_name": "output"
+                      }
+                    ],
+                    "fixed": [
+                      {
+                        "id": 2,
+                        "output_name": "output"
+                      }
+                    ],
+                    "tmat": [
+                      {
+                        "id": 1,
                         "output_name": "output"
                       }
                     ]
@@ -561,132 +598,22 @@
                 },
                 "4": {
                   "id": 4,
-                  "name": "ip_projective_transformation",
+                  "name": "ip_intensity_normalization",
                   "type_": "tool",
-                  "label": "warp_images",
+                  "label": "normalize",
                   "annotation": "",
                   "tool_state": {
                     "__page__": 0
                   },
-                  "tool_id": "ip_projective_transformation",
+                  "tool_id": "ip_intensity_normalization",
                   "position": {
                     "top": 40,
                     "left": 40
                   },
                   "input_connections": {
-                    "moving": [
-                      {
-                        "id": 0,
-                        "output_name": "output"
-                      }
-                    ],
-                    "fixed": [
-                      {
-                        "id": 2,
-                        "output_name": "output"
-                      }
-                    ],
-                    "tmat": [
-                      {
-                        "id": 1,
-                        "output_name": "output"
-                      }
-                    ]
-                  },
-                  "inputs": [],
-                  "outputs": [],
-                  "workflow_outputs": [],
-                  "post_job_actions": {}
-                },
-                "5": {
-                  "id": 5,
-                  "name": "ip_intensity_normalization",
-                  "type_": "tool",
-                  "label": "normalize_images",
-                  "annotation": "",
-                  "tool_state": {
-                    "__page__": 0
-                  },
-                  "tool_id": "ip_intensity_normalization",
-                  "position": {
-                    "top": 50,
-                    "left": 50
-                  },
-                  "input_connections": {
                     "input_image": [
-                      {
-                        "id": 4,
-                        "output_name": "warped"
-                      }
-                    ]
-                  },
-                  "inputs": [],
-                  "outputs": [],
-                  "workflow_outputs": [
-                    {
-                      "label": "normalized_images",
-                      "output_name": "output"
-                    }
-                  ],
-                  "post_job_actions": {}
-                },
-                "6": {
-                  "id": 6,
-                  "name": "ip_projective_transformation",
-                  "type_": "tool",
-                  "label": "warp_dapi",
-                  "annotation": "",
-                  "tool_state": {
-                    "__page__": 0
-                  },
-                  "tool_id": "ip_projective_transformation",
-                  "position": {
-                    "top": 60,
-                    "left": 60
-                  },
-                  "input_connections": {
-                    "moving": [
                       {
                         "id": 3,
-                        "output_name": "output"
-                      }
-                    ],
-                    "fixed": [
-                      {
-                        "id": 2,
-                        "output_name": "output"
-                      }
-                    ],
-                    "tmat": [
-                      {
-                        "id": 1,
-                        "output_name": "output"
-                      }
-                    ]
-                  },
-                  "inputs": [],
-                  "outputs": [],
-                  "workflow_outputs": [],
-                  "post_job_actions": {}
-                },
-                "7": {
-                  "id": 7,
-                  "name": "ip_intensity_normalization",
-                  "type_": "tool",
-                  "label": "normalize_dapi",
-                  "annotation": "",
-                  "tool_state": {
-                    "__page__": 0
-                  },
-                  "tool_id": "ip_intensity_normalization",
-                  "position": {
-                    "top": 70,
-                    "left": 70
-                  },
-                  "input_connections": {
-                    "input_image": [
-                      {
-                        "id": 6,
                         "output_name": "warped"
                       }
                     ]
@@ -695,45 +622,7 @@
                   "outputs": [],
                   "workflow_outputs": [
                     {
-                      "label": "normalized_dapi",
-                      "output_name": "output"
-                    }
-                  ],
-                  "post_job_actions": {}
-                },
-                "8": {
-                  "id": 8,
-                  "name": "ip_overlay_images",
-                  "type_": "tool",
-                  "label": "qc_overlay",
-                  "annotation": "",
-                  "tool_state": {
-                    "__page__": 0
-                  },
-                  "tool_id": "ip_overlay_images",
-                  "position": {
-                    "top": 80,
-                    "left": 80
-                  },
-                  "input_connections": {
-                    "im1": [
-                      {
-                        "id": 7,
-                        "output_name": "output"
-                      }
-                    ],
-                    "im2": [
-                      {
-                        "id": 2,
-                        "output_name": "output"
-                      }
-                    ]
-                  },
-                  "inputs": [],
-                  "outputs": [],
-                  "workflow_outputs": [
-                    {
-                      "label": "registration_qc",
+                      "label": "registered_primaries",
                       "output_name": "output"
                     }
                   ],
@@ -745,22 +634,131 @@
           },
           "6": {
             "id": 6,
-            "name": "ip_intensity_normalization",
+            "name": "ip_projective_transformation",
             "type_": "tool",
-            "label": "normalize_anchor_dots",
-            "annotation": "",
+            "label": "warp_dapis",
+            "annotation": "Apply the per-round translation to the round DAPI images.",
             "tool_state": {
               "__page__": 0
             },
-            "tool_id": "ip_intensity_normalization",
+            "tool_id": "ip_projective_transformation",
             "position": {
               "top": 60,
               "left": 60
             },
             "input_connections": {
-              "input_image": [
+              "moving": [
                 {
                   "id": 1,
+                  "output_name": "output"
+                }
+              ],
+              "fixed": [
+                {
+                  "id": 3,
+                  "output_name": "output"
+                }
+              ],
+              "tmat": [
+                {
+                  "id": 4,
+                  "output_name": "fn_tmat"
+                }
+              ]
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+          },
+          "7": {
+            "id": 7,
+            "name": "ip_intensity_normalization",
+            "type_": "tool",
+            "label": "normalize_dapis",
+            "annotation": "Robustly normalize the registered round DAPI images to [0, 1].",
+            "tool_state": {
+              "__page__": 0
+            },
+            "tool_id": "ip_intensity_normalization",
+            "position": {
+              "top": 70,
+              "left": 70
+            },
+            "input_connections": {
+              "input_image": [
+                {
+                  "id": 6,
+                  "output_name": "warped"
+                }
+              ]
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": [
+              {
+                "label": "registered_round_dapis",
+                "output_name": "output"
+              }
+            ],
+            "post_job_actions": {}
+          },
+          "8": {
+            "id": 8,
+            "name": "ip_overlay_images",
+            "type_": "tool",
+            "label": "qc_overlay",
+            "annotation": "Overlay the registered round DAPI image with the anchor nuclei image as a registration QC image.",
+            "tool_state": {
+              "__page__": 0
+            },
+            "tool_id": "ip_overlay_images",
+            "position": {
+              "top": 80,
+              "left": 80
+            },
+            "input_connections": {
+              "im1": [
+                {
+                  "id": 7,
+                  "output_name": "output"
+                }
+              ],
+              "im2": [
+                {
+                  "id": 3,
+                  "output_name": "output"
+                }
+              ]
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": [
+              {
+                "label": "registration_qc",
+                "output_name": "output"
+              }
+            ],
+            "post_job_actions": {}
+          },
+          "9": {
+            "id": 9,
+            "name": "ip_intensity_normalization",
+            "type_": "tool",
+            "label": "normalize_anchor_dots",
+            "annotation": "Robustly normalize the anchor dots image to [0, 1].",
+            "tool_state": {
+              "__page__": 0
+            },
+            "tool_id": "ip_intensity_normalization",
+            "position": {
+              "top": 90,
+              "left": 90
+            },
+            "input_connections": {
+              "input_image": [
+                {
+                  "id": 2,
                   "output_name": "output"
                 }
               ]
@@ -775,24 +773,24 @@
             ],
             "post_job_actions": {}
           },
-          "7": {
-            "id": 7,
+          "10": {
+            "id": 10,
             "name": "ip_intensity_normalization",
             "type_": "tool",
             "label": "normalize_anchor_nuclei",
-            "annotation": "",
+            "annotation": "Robustly normalize the anchor nuclei image to [0, 1].",
             "tool_state": {
               "__page__": 0
             },
             "tool_id": "ip_intensity_normalization",
             "position": {
-              "top": 70,
-              "left": 70
+              "top": 100,
+              "left": 100
             },
             "input_connections": {
               "input_image": [
                 {
-                  "id": 2,
+                  "id": 3,
                   "output_name": "output"
                 }
               ]
@@ -811,34 +809,34 @@
         "format-version": "0.1"
       }
     },
-    "9": {
-      "id": 9,
+    "10": {
+      "id": 10,
       "type_": "subworkflow",
       "label": "tiling",
-      "annotation": "Estimate the tile size and cut all images into non-overlapping, edge-padded tiles.",
+      "annotation": "Estimate the tile size and cut all primary images and anchors into non-overlapping, edge-padded tiles.",
       "tool_state": {},
       "position": {
-        "top": 90,
-        "left": 90
+        "top": 100,
+        "left": 100
       },
       "input_connections": {
-        "registered_images": [
+        "registered_primary_images": [
           {
-            "id": 8,
-            "output_name": "registered_images",
+            "id": 9,
+            "output_name": "registered_primary_images",
             "input_subworkflow_step_id": 0
           }
         ],
         "normalized_anchor_dots": [
           {
-            "id": 8,
+            "id": 9,
             "output_name": "normalized_anchor_dots",
             "input_subworkflow_step_id": 1
           }
         ],
         "normalized_anchor_nuclei": [
           {
-            "id": 8,
+            "id": 9,
             "output_name": "normalized_anchor_nuclei",
             "input_subworkflow_step_id": 2
           }
@@ -856,19 +854,26 @@
       "subworkflow": {
         "name": "ISS: tiling",
         "a_galaxy_workflow": "true",
-        "annotation": "Estimates the tile size from the anchor nuclei image and cuts all\nregistered images and anchors of an in-situ-sequencing (ISS) experiment\ninto non-overlapping, edge-padded tiles, with one coordinates table per\nsource image.\n\nThe element identifiers of the tile collection are\n`{source_image}-{tile_id}` (e.g., `r0-primary-c0-0`), and the element\nidentifiers of the coordinates collection name the source image\n(e.g., `r0-primary-c0`), as expected by the decoding subworkflow.\n\nPort of the tiling steps of the iss-nf pipeline (Vakili et al. 2025).\n",
+        "annotation": "Estimates the tile size from the anchor nuclei image and cuts all\nregistered primary images and the anchors of an in-situ-sequencing (ISS)\nexperiment into non-overlapping, edge-padded tiles, with one coordinates\ntable per source image.\n\nThe element identifiers of the tile collection are\n`{source_image}-{tile_id}` (e.g., `r0-primary-c0-0`), and the element\nidentifiers of the coordinates collection name the source image\n(e.g., `r0-primary-c0`), as expected by the decoding subworkflow.\n\nPort of the tiling steps of the iss-nf pipeline (Vakili et al. 2025).\n",
         "tags": [],
-        "uuid": "5a030a73-5076-4859-883e-7f70ecd95b2e",
+        "license": "MIT",
+        "uuid": "cb31e0cd-3cb6-423d-95b3-61e6b622377e",
+        "creator": [
+          {
+            "name": "BMCV",
+            "class": "Organization"
+          }
+        ],
         "comments": [],
         "steps": {
           "0": {
             "id": 0,
-            "name": "registered_images",
+            "name": "registered_primary_images",
             "type_": "data_collection_input",
-            "label": "registered_images",
-            "annotation": "Registered and normalized images of each round (as produced by \"ISS: image registration\").",
+            "label": "registered_primary_images",
+            "annotation": "Registered and normalized primary images of each round (as produced by \"ISS: image registration\").",
             "tool_state": {
-              "name": "registered_images",
+              "name": "registered_primary_images",
               "collection_type": "list:list"
             },
             "position": {
@@ -878,7 +883,7 @@
             "input_connections": {},
             "inputs": [
               {
-                "name": "registered_images",
+                "name": "registered_primary_images",
                 "description": ""
               }
             ],
@@ -939,7 +944,7 @@
             "name": "__FLATTEN__",
             "type_": "tool",
             "label": "flatten_images",
-            "annotation": "Flatten the per-round image collections into a single list.",
+            "annotation": "Flatten the per-round primary image collections into a single list.",
             "tool_state": {
               "__page__": 0,
               "join_identifier": "-"
@@ -1000,7 +1005,7 @@
             "name": "ip_tile_size_estimator",
             "type_": "tool",
             "label": "estimate_tile_size",
-            "annotation": "",
+            "annotation": "Estimate the tile size from the anchor nuclei image.",
             "tool_state": {
               "__page__": 0
             },
@@ -1032,7 +1037,7 @@
             "name": "__MERGE_COLLECTION__",
             "type_": "tool",
             "label": "merge_tiling_inputs",
-            "annotation": "Merge the registered images and the anchors into a single list for tiling.",
+            "annotation": "Merge the registered primary images and the anchors into a single list for tiling.",
             "tool_state": {
               "__page__": 0
             },
@@ -1136,62 +1141,62 @@
         "format-version": "0.1"
       }
     },
-    "10": {
-      "id": 10,
+    "11": {
+      "id": 11,
       "type_": "subworkflow",
       "label": "decoding",
       "annotation": "Detect and decode spots (threshold sweep, FDR-based threshold pick, PoSTcode, QC report).",
       "tool_state": {},
       "position": {
-        "top": 100,
-        "left": 100
+        "top": 110,
+        "left": 110
       },
       "input_connections": {
         "tiles": [
           {
-            "id": 9,
+            "id": 10,
             "output_name": "tiles",
             "input_subworkflow_step_id": 0
           }
         ],
         "tile_coordinates": [
           {
-            "id": 9,
+            "id": 10,
             "output_name": "tile_coordinates",
             "input_subworkflow_step_id": 1
           }
         ],
         "codebook": [
           {
-            "id": 3,
+            "id": 4,
             "output_name": "output",
             "input_subworkflow_step_id": 2
           }
         ],
         "experiment_metadata": [
           {
-            "id": 4,
+            "id": 5,
             "output_name": "output",
             "input_subworkflow_step_id": 3
           }
         ],
         "thresholds": [
           {
-            "id": 5,
+            "id": 6,
             "output_name": "output",
             "input_subworkflow_step_id": 4
           }
         ],
         "n_calibration_tiles": [
           {
-            "id": 6,
+            "id": 7,
             "output_name": "output",
             "input_subworkflow_step_id": 5
           }
         ],
         "prob_threshold": [
           {
-            "id": 7,
+            "id": 8,
             "output_name": "output",
             "input_subworkflow_step_id": 6
           }
@@ -1227,7 +1232,14 @@
         "a_galaxy_workflow": "true",
         "annotation": "Detects spots in the tiles of an in-situ-sequencing (ISS) experiment and\ndecodes them against the codebook, in three stages:\n\n1. a threshold sweep of the spot detection on the calibration tiles (the\n   tiles with the highest anchor_dots intensity),\n2. the pick of the spot-detection threshold with an acceptable false\n   discovery rate (estimated from the empty barcodes),\n3. the spot detection and decoding of all tiles with the picked threshold,\n   followed by the probabilistic re-decoding with PoSTcode and the QC\n   report.\n\nPort of the decoding steps of the iss-nf pipeline (Vakili et al. 2025).\n",
         "tags": [],
-        "uuid": "55c84754-5ea0-4215-9bb8-2da5205c9037",
+        "license": "MIT",
+        "uuid": "79889019-c7f7-454f-82df-22eeef60bfcf",
+        "creator": [
+          {
+            "name": "BMCV",
+            "class": "Organization"
+          }
+        ],
         "comments": [],
         "steps": {
           "0": {
@@ -1649,48 +1661,48 @@
         "format-version": "0.1"
       }
     },
-    "11": {
-      "id": 11,
+    "12": {
+      "id": 12,
       "type_": "subworkflow",
       "label": "export",
       "annotation": "Write the decoded spots and registered images to a SpatialData archive.",
       "tool_state": {},
       "position": {
-        "top": 110,
-        "left": 110
+        "top": 120,
+        "left": 120
       },
       "input_connections": {
         "decoded_table": [
           {
-            "id": 10,
+            "id": 11,
             "output_name": "decoded_table",
             "input_subworkflow_step_id": 0
           }
         ],
         "normalized_anchor_nuclei": [
           {
-            "id": 8,
+            "id": 9,
             "output_name": "normalized_anchor_nuclei",
             "input_subworkflow_step_id": 1
           }
         ],
         "registered_round_dapis": [
           {
-            "id": 8,
+            "id": 9,
             "output_name": "registered_round_dapis",
             "input_subworkflow_step_id": 2
           }
         ],
         "experiment_metadata": [
           {
-            "id": 4,
+            "id": 5,
             "output_name": "output",
             "input_subworkflow_step_id": 3
           }
         ],
         "prob_threshold": [
           {
-            "id": 7,
+            "id": 8,
             "output_name": "output",
             "input_subworkflow_step_id": 4
           }
@@ -1710,7 +1722,14 @@
         "a_galaxy_workflow": "true",
         "annotation": "Writes the decoded spots and the registered images of an in-situ-sequencing\n(ISS) experiment to a SpatialData (scverse) zarr store, packaged as a\nsingle zipped archive.\n\nPort of the SpatialData-export step of the iss-nf pipeline\n(Vakili et al. 2025).\n",
         "tags": [],
-        "uuid": "5e34d65d-c0d2-4193-af94-ad401e72bbbb",
+        "license": "MIT",
+        "uuid": "484114b0-0f7b-450e-b62c-fe894f809639",
+        "creator": [
+          {
+            "name": "BMCV",
+            "class": "Organization"
+          }
+        ],
         "comments": [],
         "steps": {
           "0": {
@@ -1841,7 +1860,7 @@
             "name": "ip_write_spatialdata",
             "type_": "tool",
             "label": "write_spatialdata",
-            "annotation": "",
+            "annotation": "Write the decoded spots and registered images to a SpatialData archive.",
             "tool_state": {
               "__page__": 0
             },

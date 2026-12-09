@@ -2,11 +2,11 @@ class: GalaxyWorkflow
 label: 'ISS: tiling'
 doc: 'Estimates the tile size from the anchor nuclei image and cuts all
 
-  registered images and anchors of an in-situ-sequencing (ISS) experiment
+  registered primary images and the anchors of an in-situ-sequencing (ISS)
 
-  into non-overlapping, edge-padded tiles, with one coordinates table per
+  experiment into non-overlapping, edge-padded tiles, with one coordinates
 
-  source image.
+  table per source image.
 
 
   The element identifiers of the tile collection are
@@ -22,10 +22,10 @@ doc: 'Estimates the tile size from the anchor nuclei image and cuts all
 
   '
 inputs:
-  registered_images:
+  registered_primary_images:
     type: collection
     collection_type: list:list
-    doc: 'Registered and normalized images of each round (as produced by "ISS: image registration").'
+    doc: 'Registered and normalized primary images of each round (as produced by "ISS: image registration").'
   normalized_anchor_dots:
     type: data
     doc: Normalized anchor dots image.
@@ -44,11 +44,11 @@ outputs:
 steps:
   flatten_images:
     tool_id: __FLATTEN__
-    doc: Flatten the per-round image collections into a single list.
+    doc: Flatten the per-round primary image collections into a single list.
     state:
       join_identifier: '-'
     in:
-      input: registered_images
+      input: registered_primary_images
   build_anchors:
     tool_id: __BUILD_LIST__
     doc: Collect the anchor images into a list.
@@ -57,12 +57,12 @@ steps:
       datasets_1|input: normalized_anchor_nuclei
   estimate_tile_size:
     tool_id: ip_tile_size_estimator
+    doc: Estimate the tile size from the anchor nuclei image.
     in:
       input_image: normalized_anchor_nuclei
-    doc: Estimate the tile size from the anchor nuclei image.
   merge_tiling_inputs:
     tool_id: __MERGE_COLLECTION__
-    doc: Merge the registered images and the anchors into a single list for tiling.
+    doc: Merge the registered primary images and the anchors into a single list for tiling.
     in:
       inputs_0|input: flatten_images/output
       inputs_1|input: build_anchors/output

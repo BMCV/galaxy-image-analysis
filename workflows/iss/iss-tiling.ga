@@ -1,10 +1,10 @@
 {
   "name": "ISS: tiling",
   "a_galaxy_workflow": "true",
-  "annotation": "Estimates the tile size from the anchor nuclei image and cuts all\nregistered images and anchors of an in-situ-sequencing (ISS) experiment\ninto non-overlapping, edge-padded tiles, with one coordinates table per\nsource image.\n\nThe element identifiers of the tile collection are\n`{source_image}-{tile_id}` (e.g., `r0-primary-c0-0`), and the element\nidentifiers of the coordinates collection name the source image\n(e.g., `r0-primary-c0`), as expected by the decoding subworkflow.\n\nPort of the tiling steps of the iss-nf pipeline (Vakili et al. 2025).\n",
+  "annotation": "Estimates the tile size from the anchor nuclei image and cuts all\nregistered primary images and the anchors of an in-situ-sequencing (ISS)\nexperiment into non-overlapping, edge-padded tiles, with one coordinates\ntable per source image.\n\nThe element identifiers of the tile collection are\n`{source_image}-{tile_id}` (e.g., `r0-primary-c0-0`), and the element\nidentifiers of the coordinates collection name the source image\n(e.g., `r0-primary-c0`), as expected by the decoding subworkflow.\n\nPort of the tiling steps of the iss-nf pipeline (Vakili et al. 2025).\n",
   "tags": [],
   "license": "MIT",
-  "uuid": "5d2712d2-37f6-4a86-ae3e-5fc9d74458d6",
+  "uuid": "f3c97da8-c1f9-4ee6-9596-ae0688913c8e",
   "creator": [
     {
       "name": "BMCV",
@@ -15,12 +15,12 @@
   "steps": {
     "0": {
       "id": 0,
-      "name": "registered_images",
+      "name": "registered_primary_images",
       "type_": "data_collection_input",
-      "label": "registered_images",
-      "annotation": "Registered and normalized images of each round (as produced by \"ISS: image registration\").",
+      "label": "registered_primary_images",
+      "annotation": "Registered and normalized primary images of each round (as produced by \"ISS: image registration\").",
       "tool_state": {
-        "name": "registered_images",
+        "name": "registered_primary_images",
         "collection_type": "list:list"
       },
       "position": {
@@ -30,7 +30,7 @@
       "input_connections": {},
       "inputs": [
         {
-          "name": "registered_images",
+          "name": "registered_primary_images",
           "description": ""
         }
       ],
@@ -91,7 +91,7 @@
       "name": "__FLATTEN__",
       "type_": "tool",
       "label": "flatten_images",
-      "annotation": "Flatten the per-round image collections into a single list.",
+      "annotation": "Flatten the per-round primary image collections into a single list.",
       "tool_state": {
         "__page__": 0,
         "join_identifier": "-"
@@ -184,7 +184,7 @@
       "name": "__MERGE_COLLECTION__",
       "type_": "tool",
       "label": "merge_tiling_inputs",
-      "annotation": "Merge the registered images and the anchors into a single list for tiling.",
+      "annotation": "Merge the registered primary images and the anchors into a single list for tiling.",
       "tool_state": {
         "__page__": 0
       },

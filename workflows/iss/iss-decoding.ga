@@ -4,7 +4,7 @@
   "annotation": "Detects spots in the tiles of an in-situ-sequencing (ISS) experiment and\ndecodes them against the codebook, in three stages:\n\n1. a threshold sweep of the spot detection on the calibration tiles (the\n   tiles with the highest anchor_dots intensity),\n2. the pick of the spot-detection threshold with an acceptable false\n   discovery rate (estimated from the empty barcodes),\n3. the spot detection and decoding of all tiles with the picked threshold,\n   followed by the probabilistic re-decoding with PoSTcode and the QC\n   report.\n\nPort of the decoding steps of the iss-nf pipeline (Vakili et al. 2025).\n",
   "tags": [],
   "license": "MIT",
-  "uuid": "4d4366b1-3e4d-4b09-acb7-8120edc236ef",
+  "uuid": "60c86d30-16d4-4910-999d-e2c57cb43125",
   "creator": [
     {
       "name": "BMCV",

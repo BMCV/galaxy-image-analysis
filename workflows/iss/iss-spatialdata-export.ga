@@ -4,7 +4,7 @@
   "annotation": "Writes the decoded spots and the registered images of an in-situ-sequencing\n(ISS) experiment to a SpatialData (scverse) zarr store, packaged as a\nsingle zipped archive.\n\nPort of the SpatialData-export step of the iss-nf pipeline\n(Vakili et al. 2025).\n",
   "tags": [],
   "license": "MIT",
-  "uuid": "996e62bc-f3a1-4ccd-b9b8-28b6eebe1543",
+  "uuid": "3f504971-40f2-4f2a-b7d7-7b5a2a407243",
   "creator": [
     {
       "name": "BMCV",
