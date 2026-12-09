@@ -103,18 +103,18 @@ def collect_tile_entries(tile_dir, coordinates_files):
        from this identifier).
     """
     tile_names = sorted(
-        name for name in os.listdir(tile_dir)
-        if name.endswith(('.tiff', '.tif', '.png', '.jpg')))
+        name for name in os.listdir(tile_dir) if not name.startswith('.'))
     coordinates_sources = []
     for coordinates_file in coordinates_files:
-        identifier = os.path.splitext(os.path.basename(coordinates_file))[0]
-        coordinates_sources.append((identifier, coordinates_file))
+        base = os.path.basename(coordinates_file)
+        identifier = os.path.splitext(base)[0]
+        coordinates_sources.append((identifier, base, coordinates_file))
     # longest identifiers first so that prefix matching is unambiguous
     coordinates_sources.sort(key=lambda item: len(item[0]), reverse=True)
 
     entries = []
     matched_tiles = set()
-    for identifier, coordinates_file in coordinates_sources:
+    for identifier, source_name, coordinates_file in coordinates_sources:
         rows = read_table_rows(coordinates_file)
         if not rows:
             continue
@@ -162,8 +162,14 @@ def collect_tile_entries(tile_dir, coordinates_files):
         for name in tile_names:
             if name in matched_tiles:
                 continue
-            if name.startswith(identifier + '-') or name.startswith(identifier + '_'):
-                trailing = name[len(identifier) + 1:]
+            prefixes = [identifier + '-', identifier + '_']
+            if '.' in source_name:
+                # tiles produced from a dataset whose name includes the file
+                # extension carry it in their prefix (e.g. 'r0-c0.tiff-3')
+                prefixes += [source_name + '-', source_name + '_']
+            matching = [prefix for prefix in prefixes if name.startswith(prefix)]
+            if matching:
+                trailing = name[len(matching[0]):]
                 fov = int(os.path.splitext(trailing)[0])
                 source_tiles.append((fov, name))
                 matched_tiles.add(name)
