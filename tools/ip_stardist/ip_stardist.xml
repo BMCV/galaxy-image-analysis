@@ -13,7 +13,6 @@
         <edam_operation>operation_3950</edam_operation>
     </edam_operations>
     <xrefs>
-        <xref type="bio.tools">stardist</xref>
         <xref type="bio.tools">galaxy_image_analysis</xref>
     </xrefs>
     <requirements>
