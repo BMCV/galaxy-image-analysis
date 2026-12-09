@@ -9,7 +9,7 @@
         <expand macro="creators/bmcv"/>
     </creator>
     <edam_operations>
-        <edam_operation>operation_3799</edam_operation>
+        <edam_operation>operation_3443</edam_operation>
     </edam_operations>
     <xrefs>
         <xref type="bio.tools">galaxy_image_analysis</xref>
@@ -78,7 +78,6 @@
         </test>
         <!-- Count matrix of detections per label and gene -->
         <test expect_num_outputs="2">
-        <test>
             <param name="label_map" value="labels.tiff"/>
             <param name="detections" value="detections.tsv"/>
             <param name="x_column" value="1"/>

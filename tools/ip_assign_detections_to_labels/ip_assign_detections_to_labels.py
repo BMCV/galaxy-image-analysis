@@ -6,6 +6,7 @@
 #### of the detections per label and category.
 
 import argparse
+import math
 
 import numpy as np
 import pandas as pd
@@ -32,13 +33,16 @@ def lookup_labels(label_image, x_values, y_values):
     labels = list()
     for x, y in zip(x_values, y_values):
         try:
-            x_int = int(round(float(x)))
-            y_int = int(round(float(y)))
-        except (TypeError, ValueError):
+            x_int = int(math.floor(float(x) + 0.5))  # round to nearest pixel, halves up
+            y_int = int(math.floor(float(y) + 0.5))
+        except (TypeError, ValueError, OverflowError):
             labels.append(0)
             continue
         if 0 <= x_int < width and 0 <= y_int < height:
-            labels.append(int(label_image[y_int, x_int]))
+            try:
+                labels.append(int(label_image[y_int, x_int]))
+            except (TypeError, ValueError):  # non-finite label values
+                labels.append(0)
         else:
             labels.append(0)
     return np.asarray(labels, dtype=np.int64)

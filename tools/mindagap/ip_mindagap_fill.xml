@@ -17,9 +17,6 @@
     <requirements>
         <requirement type="package" version="@TOOL_VERSION@">mindagap</requirement>
     </requirements>
-    <required_files>
-        <include type="literal" path="ip_mindagap_fill.xml"/>
-    </required_files>
     <command detect_errors="aggressive"><![CDATA[
 
         cp '$input' input.tiff

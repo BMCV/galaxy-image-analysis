@@ -10,7 +10,7 @@
         <expand macro="creators/bmcv"/>
     </creator>
     <edam_operations>
-        <edam_operation>operation_3950</edam_operation>
+        <edam_operation>operation_3443</edam_operation>
     </edam_operations>
     <xrefs>
         <xref type="bio.tools">galaxy_image_analysis</xref>
@@ -21,17 +21,19 @@
         <requirement type="package" version="1.26.4">numpy</requirement>
         <requirement type="package" version="2022.3.25">tifffile</requirement>
         <requirement type="package" version="80.9.0">setuptools</requirement>
+        <requirement type="package" version="6.0">unzip</requirement>
     </requirements>
-    <required_files>
-        <include type="literal" path="ip_stardist.xml"/>
-    </required_files>
     <command detect_errors="aggressive"><![CDATA[
 
         cp '$image' input.tiff
 
         #if $model_source.source == "custom"
             && unzip -q '$model_source.model_zip' -d model/
-            && stardist_model="\$(dirname "\$(find model -name config.json | head -n 1)")"
+            && if [ "\$(find model -name config.json | wc -l)" -ne 1 ]; then
+                echo "Expected exactly one config.json (one model directory) in the model zip, found \$(find model -name config.json | wc -l)" >&2
+                exit 1
+            fi
+            && stardist_model="\$(dirname "\$(find model -name config.json)")"
         #else
             && stardist_model='$model_source.model'
         #end if
@@ -40,7 +42,7 @@
         -i input.tiff
         -o .
         --model "\$stardist_model"
-        --n_tiles '$n_tiles_x' '$n_tiles_y'
+        --n_tiles '$n_tiles_y' '$n_tiles_x'
 
         && mv input.stardist.tif '$mask'
 
@@ -64,8 +66,8 @@
                 <param name="model_zip" type="data" format="zip" label="Trained model (zip)" help="Zip archive of a trained StarDist 2D model directory (containing config.json, weights_best.h5 and thresholds.json)."/>
             </when>
         </conditional>
-        <param name="n_tiles_x" type="integer" value="3" min="1" label="Number of tiles (X)" help="Tiling of the prediction in the X axis; images are processed tile-wise to bound memory use."/>
-        <param name="n_tiles_y" type="integer" value="3" min="1" label="Number of tiles (Y)" help="Tiling of the prediction in the Y axis."/>
+        <param name="n_tiles_x" type="integer" value="3" min="1" label="Number of tiles (X)" help="Number of tiles along the X (horizontal) axis. Images are processed tile-wise to bound memory use; tiles are passed to StarDist in YX axis order."/>
+        <param name="n_tiles_y" type="integer" value="3" min="1" label="Number of tiles (Y)" help="Number of tiles along the Y (vertical) axis."/>
     </inputs>
     <outputs>
         <data name="mask" format="tiff" label="${tool.name} on ${on_string} (mask)"/>
@@ -80,12 +82,9 @@
             </conditional>
             <param name="n_tiles_x" value="3"/>
             <param name="n_tiles_y" value="3"/>
-            <output name="mask" ftype="tiff">
-                <assert_contents>
-                    <has_image_width width="360"/>
-                    <has_image_height height="360"/>
-                </assert_contents>
-            </output>
+            <expand macro="tests/label_image_diff" name="mask" value="res_mask.tiff" ftype="tiff">
+                <has_image_n_labels n="13" exclude_labels="0"/>
+            </expand>
         </test>
     </tests>
     <help><![CDATA[
