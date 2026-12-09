@@ -39,6 +39,8 @@ def slice_image(
     # in the recorded order. All tiling/filtering parameters are ignored.
     if replay_summary is not None:
         summary = pd.read_csv(replay_summary, sep='\t')
+        if h5_path is not None and (summary['height'].nunique() > 1 or summary['width'].nunique() > 1):
+            raise ValueError('The crop summary contains patches of different sizes; the HDF5 output requires uniform patch sizes')
         kept = list()
         for _, row in summary.iterrows():
             y0, x0 = int(row['y0']), int(row['x0'])
@@ -48,7 +50,7 @@ def slice_image(
             patch = skimage.util.img_as_uint(img_raw[y0:y0 + ph, x0:x0 + pw, :])  # Attention: precision loss
             skimage.io.imsave(os.path.join(out_folder, f"{int(row['index'])}.tiff"), patch, plugin='tifffile')
             kept.append(patch)
-        _write_h5(h5_path, kept)
+        _write_h5(h5_path, kept, shape_hint=(int(summary['height'].iloc[0]), int(summary['width'].iloc[0]), img_raw.shape[2]) if len(summary) else None)
         return
 
     ph = window_size if window_size_y is None else window_size_y
@@ -73,9 +75,16 @@ def slice_image(
             sum_image = np.sum(patches_raw[i], 2) / img_raw.shape[2]
 
             if bg_thresh > 0:
-                sum_image = skimage.util.img_as_uint(sum_image)
-                g = skimage.feature.greycomatrix(sum_image, [1, 2], [0, np.pi / 2], nnormed=True, symmetric=True)
-                hom = np.var(skimage.feature.greycoprops(g, prop='homogeneity'))
+                # Convert the channel-averaged patch to uint8 for the GLCM.
+                # Integer inputs are scaled by their dtype's maximum; float
+                # inputs are expected in [0, 1].
+                if np.issubdtype(img_raw.dtype, np.integer):
+                    sum_image = sum_image / np.iinfo(img_raw.dtype).max
+                sum_image = skimage.util.img_as_ubyte(np.clip(sum_image, 0, 1))
+                g = skimage.feature.greycomatrix(sum_image, [1, 2], [0, np.pi / 2], normed=True, symmetric=True)
+                # Patches more homogeneous than the threshold are considered
+                # purely background and discarded
+                hom = np.mean(skimage.feature.greycoprops(g, prop='homogeneity'))
                 if hom > bg_thresh:
                     continue
 
@@ -96,7 +105,7 @@ def slice_image(
 
     # Export the retained patches as an HDF5 dataset (shape: patches x height x width x channels)
     if h5_path is not None:
-        _write_h5(h5_path, [skimage.util.img_as_uint(patches_raw[i]) for i, _, _, _, _ in kept])
+        _write_h5(h5_path, [skimage.util.img_as_uint(patches_raw[i]) for i, _, _, _, _ in kept], shape_hint=(ph, pw, img_raw.shape[2]))
 
     # Write a crop summary (one row per retained patch) that allows reproducing
     # exactly the same patches via the replay input
@@ -112,12 +121,17 @@ def slice_image(
         ).to_csv(summary_path, sep='\t', index=False)
 
 
-def _write_h5(h5_path, patches):
-    if h5_path is None or not patches:
+def _write_h5(h5_path, patches, shape_hint=None):
+    if h5_path is None:
         return
     import h5py
     with h5py.File(h5_path, 'w') as f:
-        f.create_dataset('patches', data=np.stack(patches), compression='gzip')
+        if patches:
+            f.create_dataset('patches', data=np.stack(patches), compression='gzip')
+        else:
+            # All patches were filtered out: write an empty dataset so the
+            # declared output exists (shape per shape_hint if available)
+            f.create_dataset('patches', shape=(0, *shape_hint) if shape_hint else (0,), dtype='uint16')
 
 
 if __name__ == "__main__":
