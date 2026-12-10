@@ -1,4 +1,4 @@
-<tool id="ip_image_registration" name="Perform affine image registration (intensity-based)" version="0.0.3-2" profile="20.05"> 
+<tool id="ip_image_registration" name="Perform affine image registration (intensity-based)" version="0.0.4-0" profile="20.05"> 
     <description></description>
     <edam_operations>
         <edam_operation>operation_3443</edam_operation>
@@ -21,6 +21,8 @@
          '$fn_tmat'
          '$sigma'
          '$metric'
+         '$mode'
+         '$downscale'
     ]]>
     </command>
     <inputs>
@@ -32,6 +34,13 @@
             <option value="mae">Mean absolute error</option>
             <option value="lcc">Local cross-correlation</option>
         </param>
+        <param name="mode" type="select" label="Transformation model"
+               help="Affine estimation has 6 degrees of freedom (shift, rotation, shear, scaling). Translation estimation only finds the rigid shift (2 degrees of freedom), which is appropriate, e.g., for registering consecutive imaging rounds that are already rotationally aligned.">
+            <option value="affine" selected="True">Affine (6 degrees of freedom)</option>
+            <option value="translation">Translation only (rigid shift, 2 degrees of freedom)</option>
+        </param>
+        <param name="downscale" type="integer" value="1" min="1" max="100" label="Internal downscaling factor"
+               help="Estimate the transformation on images downsampled by this factor (speed-up for large images). The reported transformation matrix is always expressed in full-resolution coordinates. Use 1 to disable downsampling." />
     </inputs>
     <outputs>
        <data format="tabular" name="fn_tmat" />
@@ -44,11 +53,39 @@
         <param name="metric" value="lcc"/>
         <output name="fn_tmat" value="tmat.tsv" ftype="tabular" compare="diff" lines_diff="6"/>
       </test>
+      <test>
+        <!-- translation-only mode: moving image is fixed image shifted by (dx, dy) = (7, -4) -->
+        <param name="fn_moving" value="moving_translated.png"/>
+        <param name="fn_fixed" value="fixed_translated.png"/>
+        <param name="sigma" value="3"/>
+        <param name="metric" value="mse"/>
+        <param name="mode" value="translation"/>
+        <output name="fn_tmat" ftype="tabular">
+          <assert_contents>
+            <has_n_lines n="3"/>
+            <has_line_matching expression="^1(\.0+)?\t(-?0(\.0+)?e?-?\d*)\t-[67]\.[0-9]+" />
+            <has_line_matching expression="^(-?0(\.0+)?e?-?\d*)\t1(\.0+)?\t[45]\.[0-9]+" />
+          </assert_contents>
+        </output>
+      </test>
+      <test>
+        <!-- affine mode with internal downsampling -->
+        <param name="fn_moving" value="moving.png"/>
+        <param name="fn_fixed" value="fixed.png"/>
+        <param name="sigma" value="3"/>
+        <param name="metric" value="lcc"/>
+        <param name="downscale" value="2"/>
+        <output name="fn_tmat" value="tmat_downscaled.tsv" ftype="tabular" compare="diff" lines_diff="8"/>
+      </test>
     </tests>
     <help>
     **What it does**
 
-    This tool estimates the (affine) transformation matrix for registration of two images based on intensity information. 
+    This tool estimates the transformation matrix for registration of two images based on intensity information. The transformation can be estimated either as a full affine transformation (6 degrees of freedom) or as a pure translation (rigid shift, 2 degrees of freedom).
+
+    Optionally, the estimation can be performed internally on downsampled images (parameter *Internal downscaling factor*) to speed up large images; the reported transformation matrix is always expressed in full-resolution coordinates.
+
+    The output is a TSV file containing the 3x3 homogeneous transformation matrix (mapping the moving image to the fixed image) that can be applied with the tool **Perform projective transformation of an image**.
     </help>
     <citations>
         <citation type="doi">10.1016/j.jbiotec.2017.07.019</citation>
