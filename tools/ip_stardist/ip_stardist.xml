@@ -1,0 +1,110 @@
+<tool id="ip_stardist" name="Segment nuclei with StarDist" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+    <description>2D nuclear segmentation</description>
+    <macros>
+        <import>creators.xml</import>
+        <import>tests.xml</import>
+        <token name="@TOOL_VERSION@">0.9.1</token>
+        <token name="@VERSION_SUFFIX@">0</token>
+    </macros>
+    <creator>
+        <expand macro="creators/bmcv"/>
+    </creator>
+    <edam_operations>
+        <edam_operation>operation_3443</edam_operation>
+    </edam_operations>
+    <xrefs>
+        <xref type="bio.tools">galaxy_image_analysis</xref>
+    </xrefs>
+    <requirements>
+        <requirement type="package" version="0.9.1">stardist</requirement>
+        <requirement type="package" version="2.10.0">tensorflow</requirement>
+        <requirement type="package" version="1.26.4">numpy</requirement>
+        <requirement type="package" version="2022.3.25">tifffile</requirement>
+        <requirement type="package" version="80.9.0">setuptools</requirement>
+        <requirement type="package" version="6.0">unzip</requirement>
+    </requirements>
+    <command detect_errors="aggressive"><![CDATA[
+
+        cp '$image' input.tiff
+
+        #if $model_source.source == "custom"
+            && unzip -q '$model_source.model_zip' -d model/
+            && if [ "\$(find model -name config.json | wc -l)" -ne 1 ]; then
+                echo "Expected exactly one config.json (one model directory) in the model zip, found \$(find model -name config.json | wc -l)" >&2
+                exit 1
+            fi
+            && stardist_model="\$(dirname "\$(find model -name config.json)")"
+        #else
+            && stardist_model='$model_source.model'
+        #end if
+
+        && stardist-predict2d
+        -i input.tiff
+        -o .
+        --model "\$stardist_model"
+        --n_tiles '$n_tiles_y' '$n_tiles_x'
+
+        && mv input.stardist.tif '$mask'
+
+    ]]></command>
+    <inputs>
+        <param name="image" type="data" format="tiff" label="Nuclear stain image" help="Single-channel (greyscale) image; RGB inputs are interpreted with the YXC axes."/>
+        <conditional name="model_source">
+            <param name="source" type="select" label="Model source" help="Pretrained models are downloaded from GitHub on first use. For compute nodes without internet access, upload a trained model as a zip archive instead.">
+                <option value="pretrained" selected="true">Pretrained model</option>
+                <option value="custom">Custom model (zip)</option>
+            </param>
+            <when value="pretrained">
+                <param name="model" type="select" label="Pretrained model">
+                    <option value="2D_versatile_fluo" selected="true">Versatile (fluorescent nuclei) — 2D_versatile_fluo</option>
+                    <option value="2D_versatile_he">Versatile (H&amp;E nuclei) — 2D_versatile_he</option>
+                    <option value="2D_paper_dsb2018">DSB 2018 (from StarDist 2D paper) — 2D_paper_dsb2018</option>
+                    <option value="2D_demo">2D demo (small example model)</option>
+                </param>
+            </when>
+            <when value="custom">
+                <param name="model_zip" type="data" format="zip" label="Trained model (zip)" help="Zip archive of a trained StarDist 2D model directory (containing config.json, weights_best.h5 and thresholds.json)."/>
+            </when>
+        </conditional>
+        <param name="n_tiles_x" type="integer" value="3" min="1" label="Number of tiles (X)" help="Number of tiles along the X (horizontal) axis. Images are processed tile-wise to bound memory use; tiles are passed to StarDist in YX axis order."/>
+        <param name="n_tiles_y" type="integer" value="3" min="1" label="Number of tiles (Y)" help="Number of tiles along the Y (vertical) axis."/>
+    </inputs>
+    <outputs>
+        <data name="mask" format="tiff" label="${tool.name} on ${on_string} (mask)"/>
+    </outputs>
+    <tests>
+        <!-- Segment a 16-bit nuclear stain image with the versatile fluo model -->
+        <test>
+            <param name="image" value="nuclear.tiff"/>
+            <conditional name="model_source">
+                <param name="source" value="pretrained"/>
+                <param name="model" value="2D_versatile_fluo"/>
+            </conditional>
+            <param name="n_tiles_x" value="3"/>
+            <param name="n_tiles_y" value="3"/>
+            <expand macro="tests/label_image_diff" name="mask" value="res_mask.tiff" ftype="tiff">
+                <has_image_n_labels n="13" exclude_labels="0"/>
+            </expand>
+        </test>
+    </tests>
+    <help><![CDATA[
+
+        **Segments nuclei with a 2D StarDist model**
+
+        StarDist detects star-convex object shapes; the pretrained models are trained on
+        fluorescence nuclei images (versatile fluo), H&amp;E-stained nuclei (versatile he) and
+        the Data Science Bowl 2018 data set. The input is normalized (1st/99.8th percentile)
+        and segmented tile-wise; tiles must be chosen so that objects of interest fit into a
+        tile (with some overlap handled internally).
+
+        Pretrained model weights are downloaded on first use, so the pretrained option
+        requires network access. For compute nodes without internet access, select
+        *Custom model (zip)* and upload a trained StarDist 2D model as a zip archive. The
+        output is a label mask (background 0, one label per nucleus).
+
+    ]]></help>
+    <citations>
+        <citation type="doi">10.1007/978-3-030-00934-2_30</citation>
+        <citation type="doi">10.1109/ISBIC56247.2022.9854534</citation>
+    </citations>
+</tool>
