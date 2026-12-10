@@ -192,7 +192,7 @@
                 <has_line line="Applying Reinhard normalization"/>
             </assert_stdout>
         </test>
-        <test expect_num_outputs="1"><!-- Reinhard with a JPEG reference image (the output is checked via its statistics, because the output pixels differ by +-1 between JPEG decoders, which `image_diff` cannot tolerate) -->
+        <test expect_num_outputs="1"><!-- Reinhard with a JPEG reference image (we only use a rough test for the image statistics here, because of a bug in `get_image_metric` in galaxy/tool_util/verify/__init__.py that will be fixed in a future version of Galaxy, see #238 for details) -->
             <param name="input" value="input/source_crop.png"/>
             <conditional name="method_cond">
                 <param name="method" value="reinhard"/>
