@@ -5,7 +5,7 @@
         <import>tests.xml</import>
         <import>validators.xml</import>
         <token name="@TOOL_VERSION@">0.7.3</token>
-        <token name="@VERSION_SUFFIX@">1</token>
+        <token name="@VERSION_SUFFIX@">2</token>
     </macros>
     <creator>
         <expand macro="creators/bmcv"/>
@@ -41,6 +41,10 @@
         --rules    '$rules'
         --params   '$params'
 
+        #if $produce_qc
+            --output_qc 'qc.tsv'
+        #end if
+
         --verbose
 
     ]]></command>
@@ -68,19 +72,26 @@
             <option value="remove">Remove objects without features</option>
             <option value="keep">Keep objects without features</option>
         </param>
+        <param name="produce_qc" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Write QC output"
+               help="Writes a table with the number of removed objects per rule (below the minimum and above the maximum), and the total and retained number of objects."/>
     </inputs>
     <outputs>
        <data format="tiff" name="output" from_work_dir="output.tiff"/>
+       <data format="tabular" name="qc" from_work_dir="qc.tsv" label="${tool.name} on ${on_string} (QC)">
+           <filter>produce_qc</filter>
+       </data>
     </outputs>
     <tests>
         <!-- Single-channel 2-D -->
-        <test>
+        <test expect_num_outputs="2">
             <param name="labels" value="input/input12.png"/>
             <param name="features" value="input/input12-features1.tsv"/>
             <param name="rules" value="input/input12-rules1.tsv"/>
+            <param name="produce_qc" value="true"/>
             <expand macro="tests/label_image_diff" name="output" value="output/input12.tiff" ftype="tiff">
                 <has_image_n_labels n="2" exclude_labels="0"/><!-- 5, 20 -->
             </expand>
+            <output name="qc" ftype="tabular" value="output/input12-qc1.tsv"/>
         </test>
         <test expect_failure="true">
             <param name="labels" value="input/input12.png"/>
@@ -99,7 +110,7 @@
                 <has_text text="No features available for label: 8"/>
             </assert_stderr>
         </test>
-        <test>
+        <test expect_num_outputs="1">
             <param name="labels" value="input/input12.png"/>
             <param name="features" value="input/input12-features2.tsv"/><!-- removed labels: 8, 20 -->
             <param name="rules" value="input/input12-rules1.tsv"/>
@@ -110,7 +121,7 @@
                 </assert_contents>
             </output>
         </test>
-        <test>
+        <test expect_num_outputs="1">
             <param name="labels" value="input/input12.png"/>
             <param name="features" value="input/input12-features2.tsv"/><!-- removed labels: 8, 20 -->
             <param name="rules" value="input/input12-rules1.tsv"/>
@@ -121,18 +132,20 @@
                 </assert_contents>
             </output>
         </test>
-        <test>
+        <test expect_num_outputs="2">
             <param name="labels" value="input/input12.png"/>
             <param name="features" value="input/input12-features1.tsv"/>
             <param name="rules" value="input/input12-rules3.tsv"/><!-- filter by label: 5 -->
+            <param name="produce_qc" value="true"/>
             <output name="output" ftype="tiff">
                 <assert_contents>
                     <has_image_n_labels n="1" exclude_labels="0"/><!-- 5 -->
                 </assert_contents>
             </output>
+            <output name="qc" ftype="tabular" value="output/input12-qc3.tsv"/>
         </test>
         <!-- Single-channel 3-D -->
-        <test>
+        <test expect_num_outputs="1">
             <param name="labels" value="input/input9.zarr"/>
             <param name="features" value="input/input9-features.tsv"/>
             <param name="rules" value="input/input9-rules1.tsv"/>
@@ -151,7 +164,7 @@
                 <has_line line='Spurious rules columns: "extra_column"'/>
             </assert_stdout>
         </test>
-        <test>
+        <test expect_num_outputs="1">
             <param name="labels" value="input/input9.zarr"/>
             <param name="features" value="input/input9-features.tsv"/>
             <param name="rules" value="input/input9-rules2.tsv"/>
@@ -232,6 +245,13 @@
         +--------------+--------+--------------+
         | eccentricity | 0.     | 0.5          |
         +--------------+--------+--------------+
+
+        With the optional **QC output**, a table is written that reports, for every rule,
+        how many objects were removed because their feature value was below the minimum
+        or above the maximum, followed by a ``TOTAL`` row with the overall counts and the
+        total and retained number of objects. Objects that were removed because no
+        features were available for them (with the "Remove objects without features"
+        option) are reported in a ``(missing features)`` row.
 
     </help>
     <citations>
