@@ -1,0 +1,32 @@
+# Toolshed user name (do not change this)
+owner: imgteam
+
+# Define the attributes of this suite
+suite:
+  name: suite_torchstain
+
+  description: Suite of torchstain tool wrappers
+
+  long_description: |
+    GPU-accelerated stain tools for histopathological images.
+
+# Infer the `name` and `description` for the tool repositories from the respective tool definitions
+auto_tool_repositories:
+  name_template: "{{ tool_id }}"
+  description_template: "{{ tool_name }}"
+
+# Fields defined here and below are propagated to the repositories of the tools in this suite
+long_description: |
+  Normalizes the stain appearance of H&E images.
+
+  Supports the Macenko, Reinhard, and modified Reinhard methods (implemented by torchstain), which map the colors of an image to those of a reference image (or, for Macenko, to a built-in H&E reference).
+
+  Supports 2-D RGB and RGBA images (the alpha channel is ignored). The output is an RGB image with 8-bit pixel values.
+
+type: unrestricted
+
+categories:
+  - Imaging
+
+homepage_url: https://github.com/EIDOSlab/torchstain
+remote_repository_url: https://github.com/BMCV/galaxy-image-analysis/tree/master/tools/torchstain/
