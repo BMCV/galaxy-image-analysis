@@ -4,7 +4,7 @@
         <import>creators.xml</import>
         <import>tests.xml</import>
         <token name="@TOOL_VERSION@">0.25.2</token>
-        <token name="@VERSION_SUFFIX@">1</token>
+        <token name="@VERSION_SUFFIX@">2</token>
     </macros>
     <creator>
         <expand macro="creators/bmcv" />
@@ -33,12 +33,8 @@
         #if $method.kernel_size
             --kernel_size $method.kernel_size
         #end if
-        #if $method.clip_limit
-            --clip_limit $method.clip_limit
-        #end if
-        #if $method.nbins
-            --nbins $method.nbins
-        #end if
+        --clip_limit $method.clip_limit
+        --nbins $method.nbins
     #end if
     ]]>
     </command>
@@ -85,6 +81,15 @@
                 <param name="nbins" value="128"/>
             </conditional>
             <expand macro="tests/intensity_image_diff" name="output" value="out_clahe_params.tiff" ftype="tiff"/>
+        </test>
+        <!-- CLAHE with clip limit 0 (no clipping) -->
+        <test>
+            <param name="input" value="sample.tiff"/>
+            <conditional name="method">
+                <param name="h_type" value="clahe"/>
+                <param name="clip_limit" value="0"/>
+            </conditional>
+            <expand macro="tests/intensity_image_diff" name="output" value="out_clahe_clip0.tiff" ftype="tiff"/>
         </test>
     </tests>
     <help>
