@@ -20,6 +20,9 @@
         <requirement type="package" version="2020.10.1">tifffile</requirement>
         <requirement type="package" version="0.1">giatools</requirement>
     </requirements>
+    <required_files>
+        <include type="literal" path="slice_image.py"/>
+    </required_files>
     <command detect_errors="aggressive"><![CDATA[
 
         mkdir ./out &&
@@ -56,7 +59,7 @@
         <param name="input_file" type="data" format="tiff,png" label="Input image"/>
         <param name="stride" type="integer" optional="true" value="16" min="1" label="Stride" help="Minimum offset between any two patches in pixels."/>
         <param name="patch_size" type="integer" optional="true" value="64" label="Patch size" help="Width of the patches in pixels (the height is identical). Ignored if a tile-size table is provided."/>
-        <param name="tile_size_table" type="data" format="tabular" optional="true" label="Tile-size table" help="Read the patch size from this table (e.g., the 'picked tile size' output of 'Estimate tile size'), overriding the patch-size parameter. The table content is expected to be a single integer."/>
+        <param name="tile_size_table" type="data" format="tabular,tsv" optional="true" label="Tile-size table" help="Read the patch size from this table (e.g., the 'picked tile size' output of 'Estimate tile size'), overriding the patch-size parameter. The table content is expected to be a single integer."/>
         <param name="bg_thresh" type="float" optional="true" value="0" min="0" label="Maximum patch homogeneity" help="If larger than 0, patches with a homogeneity above this threshold will be considered as purely background and discarded."/>
         <param name="n_thresh" type="integer" optional="true" label="Maximum number of patches" value="0" min="0" help="If larger than 0, only the specified number of patches will be retained (or less). Those will be selected randomly."/>
         <param name="pad" type="boolean" checked="false" label="Include zero-padded edge patches" help="If enabled, a patch is generated at every grid position, including partial patches at the right/bottom image edges, which are zero-padded to the full patch size (exhaustive tiling). Requires the stride to be equal to the patch size for non-overlapping tiles. If disabled, only complete patches are generated (partial edge patches are omitted)."/>
