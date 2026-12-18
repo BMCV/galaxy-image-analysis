@@ -1,4 +1,4 @@
-<tool id="ip_slice_image" name="Slice image into patches" version="0.3-4" profile="20.05">
+<tool id="ip_slice_image" name="Slice image into patches" version="0.4-0" profile="20.05">
     <description></description>
     <macros>
         <import>creators.xml</import>
@@ -13,13 +13,18 @@
     <xrefs>
         <xref type="bio.tools">galaxy_image_analysis</xref>
     </xrefs>
-    <requirements> 
+    <requirements>
         <requirement type="package" version="0.18.1">scikit-image</requirement>
         <requirement type="package" version="1.23.3">numpy</requirement>
         <requirement type="package" version="1.13.0">scipy</requirement>
         <requirement type="package" version="2020.10.1">tifffile</requirement>
         <requirement type="package" version="0.1">giatools</requirement>
+        <requirement type="package" version="2.0">pandas</requirement>
+        <requirement type="package" version="3.11">h5py</requirement>
     </requirements>
+    <required_files>
+        <include type="literal" path="slice_image.py"/>
+    </required_files>
     <command detect_errors="aggressive"><![CDATA[
 
         mkdir ./out &&
@@ -27,37 +32,62 @@
         python '$__tool_directory__/slice_image.py'
         '$input_file' ./out
 
-        --stride '$stride'
-        --window_size '$patch_size'
-        --bg_thresh '$bg_thresh'
-
-        #if $n_thresh > 0:
-            --n_thresh '$n_thresh'
+        #if $replay_summary
+            --replay_summary '$replay_summary'
+        #else
+            --stride '$stride'
+            --window_size '$patch_size'
+            #if $patch_size_y
+                --window_size_y '$patch_size_y'
+            #end if
+            --bg_thresh '$bg_thresh'
+            #if $fg_fraction > 0
+                --fg_fraction '$fg_fraction'
+            #end if
+            #if $n_thresh > 0
+                --n_thresh '$n_thresh'
+            #end if
+            #if $seed:
+                --seed '$seed'
+            #end if
         #end if
-
-        #if len('$seed') > 0:
-            --seed '$seed'
+        #if $output_h5
+            --h5_path '$image_h5'
+        #end if
+        #if $output_summary
+            --summary_path '$crop_summary'
         #end if
 
         && ls -l ./out
 
     ]]></command>
     <inputs>
-        <param name="input_file" type="data" format="tiff,png" label="Input image"/> 
+        <param name="input_file" type="data" format="tiff,png" label="Input image"/>
+        <param name="replay_summary" type="data" format="tabular,tsv" optional="true" label="Replay a crop summary" help="Extract exactly the patches listed in a crop summary written by a previous run (deterministic reuse). All tiling and filtering parameters are ignored."/>
         <param name="stride" type="integer" optional="true" value="16" min="1" label="Stride" help="Minimum offset between any two patches in pixels."/>
-        <param name="patch_size" type="integer" optional="true" value="64" label="Patch size" help="Width of the patches in pixels (the height is identical)."/>
+        <param name="patch_size" type="integer" optional="true" value="64" label="Patch width" help="Width of the patches in pixels."/>
+        <param name="patch_size_y" type="integer" optional="true" min="1" label="Patch height" help="Height of the patches in pixels. If left empty, the patch width is used."/>
         <param name="bg_thresh" type="float" optional="true" value="0" min="0" label="Maximum patch homogeneity" help="If larger than 0, patches with a homogeneity above this threshold will be considered as purely background and discarded."/>
+        <param name="fg_fraction" type="float" optional="true" value="0" min="0" max="1" label="Minimum foreground fraction" help="If larger than 0, patches with a smaller fraction of non-zero pixels will be discarded."/>
         <param name="n_thresh" type="integer" optional="true" label="Maximum number of patches" value="0" min="0" help="If larger than 0, only the specified number of patches will be retained (or less). Those will be selected randomly."/>
         <param name="seed" type="hidden" value=""/>
+        <param name="output_h5" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Export patches as HDF5" help="Additionally writes all retained patches into a single HDF5 dataset (shape: patches x height x width x channels)."/>
+        <param name="output_summary" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Write crop summary" help="Writes a table with the position and size of every retained patch, which can be replayed to reproduce exactly the same patches (e.g. for exporting the same crops in another format)."/>
     </inputs>
     <outputs>
         <collection name="slices" type="list" label="Slices obtained from input">
             <discover_datasets directory="out" format="tiff" pattern="__name__"/>
         </collection>
+        <data name="image_h5" format="h5" label="${tool.name} on ${on_string} (patches, HDF5)">
+            <filter>output_h5</filter>
+        </data>
+        <data name="crop_summary" format="tabular" label="${tool.name} on ${on_string} (crop summary)">
+            <filter>output_summary</filter>
+        </data>
     </outputs>
     <tests>
         <!-- Tests for TIFF input -->
-        <test>
+        <test expect_num_outputs="1">
             <param name="input_file" value="input.tiff"/>
             <param name="n_thresh" value="5"/>
             <param name="seed" value="17"/>
@@ -69,24 +99,114 @@
                 <expand macro="tests/intensity_image_diff/element" name="267.tiff" value="input_267.tiff" ftype="tiff"/>
             </output_collection>
         </test>
+        <!-- Rectangular patches (height differs from width) -->
+        <test expect_num_outputs="1">
+            <param name="input_file" value="rect_input.tiff"/>
+            <param name="stride" value="64"/>
+            <param name="patch_size" value="32"/>
+            <param name="patch_size_y" value="48"/>
+            <output_collection name="slices" type="list">
+                <expand macro="tests/intensity_image_diff/element" name="0.tiff" value="rect_res_0.tiff" ftype="tiff"/>
+                <expand macro="tests/intensity_image_diff/element" name="1.tiff" value="rect_res_1.tiff" ftype="tiff"/>
+                <expand macro="tests/intensity_image_diff/element" name="2.tiff" value="rect_res_2.tiff" ftype="tiff"/>
+                <expand macro="tests/intensity_image_diff/element" name="3.tiff" value="rect_res_3.tiff" ftype="tiff"/>
+                <expand macro="tests/intensity_image_diff/element" name="4.tiff" value="rect_res_4.tiff" ftype="tiff"/>
+                <expand macro="tests/intensity_image_diff/element" name="5.tiff" value="rect_res_5.tiff" ftype="tiff"/>
+            </output_collection>
+        </test>
+        <!-- Foreground fraction filter: only the bottom-right patch is retained -->
+        <test expect_num_outputs="1">
+            <param name="input_file" value="fg_input.tiff"/>
+            <param name="stride" value="32"/>
+            <param name="patch_size" value="32"/>
+            <param name="fg_fraction" value="0.5"/>
+            <output_collection name="slices" type="list">
+                <expand macro="tests/intensity_image_diff/element" name="3.tiff" value="fg_res_3.tiff" ftype="tiff"/>
+            </output_collection>
+        </test>
+        <!-- HDF5 export and crop summary (same selection as the first test) -->
+        <test expect_num_outputs="3">
+            <param name="input_file" value="input.tiff"/>
+            <param name="n_thresh" value="5"/>
+            <param name="seed" value="17"/>
+            <param name="output_h5" value="true"/>
+            <param name="output_summary" value="true"/>
+            <output_collection name="slices" type="list">
+                <expand macro="tests/intensity_image_diff/element" name="148.tiff" value="input_148.tiff" ftype="tiff"/>
+                <expand macro="tests/intensity_image_diff/element" name="155.tiff" value="input_155.tiff" ftype="tiff"/>
+                <expand macro="tests/intensity_image_diff/element" name="187.tiff" value="input_187.tiff" ftype="tiff"/>
+                <expand macro="tests/intensity_image_diff/element" name="212.tiff" value="input_212.tiff" ftype="tiff"/>
+                <expand macro="tests/intensity_image_diff/element" name="267.tiff" value="input_267.tiff" ftype="tiff"/>
+            </output_collection>
+            <output name="image_h5" ftype="h5">
+                <assert_contents>
+                    <has_h5_keys keys="patches"/>
+                </assert_contents>
+            </output>
+            <output name="crop_summary" ftype="tabular" value="res_summary.tsv"/>
+        </test>
+        <!-- Replay a crop summary: reproduces exactly the same patches -->
+        <test expect_num_outputs="1">
+            <param name="input_file" value="input.tiff"/>
+            <param name="replay_summary" value="res_summary.tsv"/>
+            <output_collection name="slices" type="list">
+                <expand macro="tests/intensity_image_diff/element" name="148.tiff" value="input_148.tiff" ftype="tiff"/>
+                <expand macro="tests/intensity_image_diff/element" name="155.tiff" value="input_155.tiff" ftype="tiff"/>
+                <expand macro="tests/intensity_image_diff/element" name="187.tiff" value="input_187.tiff" ftype="tiff"/>
+                <expand macro="tests/intensity_image_diff/element" name="212.tiff" value="input_212.tiff" ftype="tiff"/>
+                <expand macro="tests/intensity_image_diff/element" name="267.tiff" value="input_267.tiff" ftype="tiff"/>
+            </output_collection>
+        </test>
+        <!-- Background filter: uniform (purely background) patches are discarded -->
+        <test expect_num_outputs="1">
+            <param name="input_file" value="input.tiff"/>
+            <param name="stride" value="16"/>
+            <param name="patch_size" value="64"/>
+            <param name="bg_thresh" value="0.99"/>
+            <output_collection name="slices" type="list">
+                <expand macro="tests/intensity_image_diff/element" name="1.tiff" value="bg_res_first.tiff" ftype="tiff"/>
+            </output_collection>
+        </test>
         <!-- TODO: Add tests for PNG input -->
     </tests>
     <help>
 
         **Slices an image into multiple smaller, square-shaped patches.**
 
+        The patch width and height can be set independently (rectangular patches); by
+        default the height equals the width.
+
         For overlapping patches, set the stride to a value smaller than the patch size.
         For non-overlapping patches, set the stride to a value identical to the patch size (or larger).
         If the stride is set to a value larger than the patch size, parts of the original image will be skipped.
 
-        Optionally, patches entirely corresponding to image background are discarded.
-        To decide whether a patch corresponds to image background, the `homogeneity`_ of its `gray-level co-occurrence matrix`_ is considered.
+        Patches can be discarded by two optional filters:
+
+        - **Maximum patch homogeneity**: patches whose `homogeneity`_ (of their
+          `gray-level co-occurrence matrix`_) exceeds the threshold are considered purely
+          background and discarded. Integer-valued inputs are scaled by the maximum of
+          their data type before the homogeneity is computed.
+        - **Minimum foreground fraction**: patches with a smaller fraction of non-zero
+          pixels are discarded.
+
+        In addition, the number of the remaining patches can be reduced by specifying a
+        maximum number of patches to retain. Those will be selected randomly; a seed can
+        be provided for reproducible selections.
+
+        **HDF5 output**: all retained patches can additionally be exported into a single
+        HDF5 dataset (``patches``, with shape patches × height × width × channels), e.g.
+        for training data export.
+
+        **Crop summary and replay**: the optional crop summary is a table with the
+        position and size of every retained patch. Passing it to the *Replay a crop
+        summary* input extracts exactly those patches — in the recorded order and with
+        the recorded sizes — from the input image, ignoring all tiling and filtering
+        parameters. This allows reproducing the same crops deterministically, e.g.
+        exporting the same crops from multiple image channels in separate formats. The
+        HDF5 output is also available in replay mode.
 
         .. _homogeneity: https://scikit-image.org/docs/stable/api/skimage.feature.html#skimage.feature.graycoprops
         .. _gray-level co-occurrence matrix: https://scikit-image.org/docs/stable/api/skimage.feature.html#skimage.feature.graycomatrix
-
-        In addition, the number of the remaining patches can be reduced by specifying a maximum number of patches to retain.
-        Those will be selected randomly.
 
     </help>
     <citations>
