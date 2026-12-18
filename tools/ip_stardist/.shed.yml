@@ -1,0 +1,16 @@
+name: ip_stardist
+
+owner: imgteam
+
+categories:
+  - Imaging
+
+description: 2D nucleus segmentation with StarDist.
+
+long_description: |
+  Segments nuclei in 2D microscopy images with StarDist, a deep-learning based
+  method for star-convex polygon segmentation. Offers the pretrained StarDist
+  models, or custom trained models uploaded as zip archives.
+
+homepage_url: https://github.com/stardist/stardist
+remote_repository_url: https://github.com/BMCV/galaxy-image-analysis/tree/master/tools/ip_stardist/

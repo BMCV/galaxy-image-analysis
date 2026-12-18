@@ -1,0 +1,19 @@
+name: ip_assign_detections_to_labels
+
+owner: imgteam
+
+categories:
+  - Imaging
+
+description: Appends the label at each point's coordinates to a detections table.
+
+long_description: |
+  **Assign detections to labels** performs a point-to-label look-up: for every row of a
+  detections table (e.g. detected spots), the label of a label map at the point's
+  coordinates is looked up and appended as an extra column, preserving all input columns
+  and the row order. Optionally produces a count matrix of the detections per label and
+  category (e.g. a cell-by-gene count matrix).
+
+homepage_url: https://github.com/BMCV/galaxy-image-analysis
+
+remote_repository_url: https://github.com/BMCV/galaxy-image-analysis/tree/master/tools/ip_assign_detections_to_labels/

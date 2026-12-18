@@ -1,0 +1,29 @@
+owner: imgteam
+
+suite:
+  name: suite_mindagap
+
+  description: Suite of tools for tiled microscopy images (mindagap)
+
+  long_description: |
+    Tools for tiled (mosaic) microscopy images and spot tables, based on the
+    `mindagap <https://github.com/ViriatoII/MindaGap>`_ software: filling the
+    grid gaps between neighboring tiles, and marking spot duplicates that arise
+    in the overlap region of adjacent tiles.
+
+auto_tool_repositories:
+  name_template: "{{ tool_id }}"
+  description_template: "{{ tool_name }}"
+
+long_description: |
+  Enables processing of tiled microscopy images in Galaxy: gap filling between
+  neighboring tiles, and detection of duplicate spots in the tile-overlap
+  region of spot tables. Based on the mindagap software.
+
+type: unrestricted
+
+categories:
+  - Imaging
+
+homepage_url: https://github.com/ViriatoII/MindaGap
+remote_repository_url: https://github.com/BMCV/galaxy-image-analysis/tree/master/tools/mindagap/
