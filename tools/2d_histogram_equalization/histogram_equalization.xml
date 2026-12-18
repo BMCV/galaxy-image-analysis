@@ -4,7 +4,7 @@
         <import>creators.xml</import>
         <import>tests.xml</import>
         <token name="@TOOL_VERSION@">0.25.2</token>
-        <token name="@VERSION_SUFFIX@">1</token>
+        <token name="@VERSION_SUFFIX@">2</token>
     </macros>
     <creator>
         <expand macro="creators/bmcv" />
@@ -33,12 +33,8 @@
         #if $method.kernel_size
             --kernel_size $method.kernel_size
         #end if
-        #if $method.clip_limit
-            --clip_limit $method.clip_limit
-        #end if
-        #if $method.nbins
-            --nbins $method.nbins
-        #end if
+        --clip_limit $method.clip_limit
+        --nbins $method.nbins
     #end if
     ]]>
     </command>
@@ -52,7 +48,7 @@
             <when value="default"/>
             <when value="clahe">
                 <param name="kernel_size" type="integer" optional="true" min="1" label="Kernel size" help="Size of the local context window in pixels. Leave empty to use the scikit-image default."/>
-                <param name="clip_limit" type="float" min="0" value="0.01" label="Clip limit" help="Clipping limit for CLAHE."/>
+                <param name="clip_limit" type="float" min="0" value="0.01" label="Clip limit" help="CLAHE stretches the image intensities and this parameter governs how much stretching is allowed. Small positive values (e.g., 0.01) result in gentle stretching, whereas a value of 1 means that stretching is maximally permissive. A value of 0 allows arbitrary stretching. In practice, the results for values of 0 and 1 are mostly identical. Note that values of 0 and 1 are likely to introduce artifacts (e.g., grid-like structures between patches)."/>
                 <param name="nbins" type="integer" min="2" value="256" label="Number of bins" help="Number of bins for the image histogram."/>
             </when>
         </conditional>
@@ -85,6 +81,15 @@
                 <param name="nbins" value="128"/>
             </conditional>
             <expand macro="tests/intensity_image_diff" name="output" value="out_clahe_params.tiff" ftype="tiff"/>
+        </test>
+        <!-- CLAHE with clip limit 0 (no clipping) -->
+        <test>
+            <param name="input" value="sample.tiff"/>
+            <conditional name="method">
+                <param name="h_type" value="clahe"/>
+                <param name="clip_limit" value="0"/>
+            </conditional>
+            <expand macro="tests/intensity_image_diff" name="output" value="out_clahe_clip0.tiff" ftype="tiff"/>
         </test>
     </tests>
     <help>
