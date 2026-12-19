@@ -3,6 +3,7 @@
     <macros>
         <import>creators.xml</import>
         <import>tests.xml</import>
+        <import>validators.xml</import>
         <token name="@TOOL_VERSION@">0.9.1</token>
         <token name="@VERSION_SUFFIX@">0</token>
     </macros>
@@ -48,7 +49,11 @@
 
     ]]></command>
     <inputs>
-        <param name="image" type="data" format="tiff" label="Nuclear stain image" help="Single-channel (greyscale) image; RGB inputs are interpreted with the YXC axes."/>
+        <param name="image" type="data" format="tiff" label="Nuclear stain image" help="2-D single-channel (greyscale) image or RGB image interpreted with YXC axes. RGB images require the Versatile (H&amp;E nuclei) model.">
+            <expand macro="validators/has_number_of_channels" allowed_numbers="0,1,3"/>
+            <expand macro="validators/is_single_frame"/>
+            <expand macro="validators/is_2d"/>
+        </param>
         <conditional name="model_source">
             <param name="source" type="select" label="Model source" help="Pretrained models are downloaded from GitHub on first use. For compute nodes without internet access, upload a trained model as a zip archive instead.">
                 <option value="pretrained" selected="true">Pretrained model</option>
@@ -92,15 +97,19 @@
         **Segments nuclei with a 2D StarDist model**
 
         StarDist detects star-convex object shapes; the pretrained models are trained on
-        fluorescence nuclei images (versatile fluo), H&amp;E-stained nuclei (versatile he) and
-        the Data Science Bowl 2018 data set. The input is normalized (1st/99.8th percentile)
-        and segmented tile-wise; tiles must be chosen so that objects of interest fit into a
-        tile (with some overlap handled internally).
+        fluorescence nuclei images (versatile fluo), H&E-stained nuclei (versatile he) and
+        the Data Science Bowl 2018 data set. The input must be a 2-D image: either a
+        single-channel (greyscale) image or, for the *Versatile (H&E nuclei)* model, an
+        RGB image with channels in the last axis. The input is normalized (1st/99.8th
+        percentile) and segmented tile-wise; tiles must be chosen so that objects of
+        interest fit into a tile (with some overlap handled internally).
 
         Pretrained model weights are downloaded on first use, so the pretrained option
         requires network access. For compute nodes without internet access, select
-        *Custom model (zip)* and upload a trained StarDist 2D model as a zip archive. The
-        output is a label mask (background 0, one label per nucleus).
+        *Custom model (zip)* and upload a trained StarDist 2D model as a zip archive
+        containing exactly one model directory (with ``config.json``, the model weights
+        and optionally ``thresholds.json``). The output is a label mask (background 0,
+        one label per nucleus).
 
     ]]></help>
     <citations>
