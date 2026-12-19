@@ -41,9 +41,7 @@
         --rules    '$rules'
         --params   '$params'
 
-        #if $produce_qc
-            --output_qc 'qc.tsv'
-        #end if
+        $produce_qc
 
         --verbose
 
@@ -72,7 +70,7 @@
             <option value="remove">Remove objects without features</option>
             <option value="keep">Keep objects without features</option>
         </param>
-        <param name="produce_qc" type="boolean" truevalue="true" falsevalue="false" checked="false" label="Write QC output"
+        <param name="produce_qc" type="boolean" truevalue="--output_qc 'qc.tsv'" falsevalue="" checked="false" label="Write QC output"
                help="Writes a table with the number of removed objects per rule (below the minimum and above the maximum), and the total and retained number of objects."/>
     </inputs>
     <outputs>
@@ -110,16 +108,18 @@
                 <has_text text="No features available for label: 8"/>
             </assert_stderr>
         </test>
-        <test expect_num_outputs="1">
+        <test expect_num_outputs="2">
             <param name="labels" value="input/input12.png"/>
             <param name="features" value="input/input12-features2.tsv"/><!-- removed labels: 8, 20 -->
             <param name="rules" value="input/input12-rules1.tsv"/>
             <param name="missing" value="remove"/>
+            <param name="produce_qc" value="true"/>
             <output name="output" ftype="tiff">
                 <assert_contents>
                     <has_image_n_labels n="1" exclude_labels="0"/><!-- 5 -->
                 </assert_contents>
             </output>
+            <output name="qc" ftype="tabular" value="output/input12-qc4.tsv"/>
         </test>
         <test expect_num_outputs="1">
             <param name="labels" value="input/input12.png"/>
@@ -246,15 +246,31 @@
         | eccentricity | 0.     | 0.5          |
         +--------------+--------+--------------+
 
-        With the optional **QC output**, a table is written that reports, for every rule,
-        how many objects were removed because their feature value was below the minimum
-        or above the maximum, followed by a ``TOTAL`` row with the overall counts and the
-        total and retained number of objects. Objects that were removed because no
-        features were available for them (with the "Remove objects without features"
-        option) are reported in a ``(missing features)`` row.
+        With the optional **QC output**, a table is written with one row per rule,
+        an optional ``(missing features)`` row, and a final ``TOTAL`` row.
+        The columns of the QC table are:
+
+        - ``feature``: The name of the rule feature, or ``(missing features)`` for
+          objects removed because no features were available for them (with the
+          "Remove objects without features" option), or ``TOTAL`` for the summary row.
+        - ``min`` / ``max``: The minimum and maximum allowed values of the rule
+          (empty for the ``(missing features)`` and ``TOTAL`` rows).
+        - ``below_min`` / ``above_max``: The number of unique object labels removed
+          because their feature value was below the minimum or above the maximum.
+          Each object label is counted at most once, at the first rule it violated.
+        - ``removed``: The total number of unique object labels removed by this row
+          (``below_min`` + ``above_max``, or the number of labels with missing
+          features in the ``(missing features)`` row).
+        - ``total_labels``: The total number of unique object labels in the label
+          map (non-template column, filled in the ``TOTAL`` row).
+        - ``retained_labels``: The number of unique object labels retained in the
+          output (non-template column, filled in the ``TOTAL`` row).
+
+        The ``TOTAL`` row sums ``below_min``, ``above_max`` and ``removed`` over all
+        preceding rows and reports ``total_labels`` and ``retained_labels``.
 
     </help>
     <citations>
-        <citation type="doi">10.1016/j.jbiotec.2017.07.019</citation>
+        <citation type="doi">10.1186/s12859-026-06755-y</citation>
     </citations>
 </tool>
