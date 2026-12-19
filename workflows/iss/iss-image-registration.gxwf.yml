@@ -49,7 +49,7 @@ steps:
     doc: Learn a rigid translation per round from the round DAPI image against the anchor nuclei image.
     state:
       mode: translation
-      downscale: 5
+      downsample: 5
     in:
       fn_moving: round_dapi_images
       fn_fixed: anchor_nuclei

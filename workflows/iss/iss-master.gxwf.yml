@@ -120,7 +120,7 @@ steps:
             image.
           state:
             mode: translation
-            downscale: 5
+            downsample: 5
           in:
             fn_moving: round_dapi_images
             fn_fixed: anchor_nuclei

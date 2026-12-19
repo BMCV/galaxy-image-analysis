@@ -408,7 +408,7 @@
             "tool_state": {
               "__page__": 0,
               "mode": "translation",
-              "downscale": 5
+              "downsample": 5
             },
             "tool_id": "ip_image_registration",
             "position": {
