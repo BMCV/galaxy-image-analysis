@@ -7,9 +7,9 @@ See file LICENSE for detail or copy at https://opensource.org/licenses/MIT
 """
 import argparse
 
+import giatools.io
 import numpy as np
 import pandas as pd
-import skimage.io
 from scipy.ndimage import map_coordinates
 from scipy.optimize import least_squares
 from scipy.signal import convolve2d
@@ -91,7 +91,8 @@ def affine_registration(params, moving, fixed, metric='mae', mode='affine'):
 
 
 def read_img_as_gray(fn):
-    im = skimage.io.imread(fn)
+    im, _, _ = giatools.io.imreadraw(fn)
+    im = np.asarray(im)
     nDims = len(im.shape)
     assert nDims in [2, 3], 'this tool does not support multichannel images'
     if nDims == 3:
@@ -104,16 +105,16 @@ def read_img_as_gray(fn):
     return im
 
 
-def image_registration(fn_moving, fn_fixed, fn_out, smooth_sigma=3, metric='lcc', mode='affine', downscale=1):
+def image_registration(fn_moving, fn_fixed, fn_out, smooth_sigma=3, metric='lcc', mode='affine', downsample=1):
     moving = read_img_as_gray(fn_moving)
     fixed = read_img_as_gray(fn_fixed)
 
     moving = gaussian(moving, sigma=smooth_sigma)
     fixed = gaussian(fixed, sigma=smooth_sigma)
 
-    if downscale > 1:
-        moving = rescale(moving, 1.0 / downscale, anti_aliasing=True)
-        fixed = rescale(fixed, 1.0 / downscale, anti_aliasing=True)
+    if downsample > 1:
+        moving = rescale(moving, 1.0 / downsample, anti_aliasing=True)
+        fixed = rescale(fixed, 1.0 / downsample, anti_aliasing=True)
 
     if mode == 'translation':
         x0 = np.array([0, 0], dtype='float64')
@@ -123,10 +124,10 @@ def image_registration(fn_moving, fn_fixed, fn_out, smooth_sigma=3, metric='lcc'
 
     tmat = _params_to_tmat(result.x, mode)
 
-    if downscale > 1:
+    if downsample > 1:
         # The transformation was estimated on downsampled images; express it in
-        # full-resolution coordinates: T_full = S @ T_small @ S^-1 with S = downscale * I.
-        scale = np.diag([float(downscale), float(downscale), 1.0])
+        # full-resolution coordinates: T_full = S @ T_small @ S^-1 with S = downsample * I.
+        scale = np.diag([float(downsample), float(downsample), 1.0])
         tmat = scale @ tmat @ np.linalg.inv(scale)
 
     tmat = np.linalg.inv(tmat)
@@ -144,8 +145,8 @@ if __name__ == "__main__":
     parser.add_argument("metric", help="Image similarity metric")
     parser.add_argument("mode", nargs="?", default="affine", choices=["affine", "translation"],
                         help="Transformation model: 'affine' (6 degrees of freedom) or 'translation' (rigid shift, 2 degrees of freedom)")
-    parser.add_argument("downscale", nargs="?", type=int, default=1,
+    parser.add_argument("downsample", nargs="?", type=int, default=1,
                         help="Estimate the transformation on images downsampled by this factor (default: 1, no downsampling)")
     args = parser.parse_args()
 
-    image_registration(args.fn_moving, args.fn_fixed, args.fn_tmat, args.sigma, args.metric, args.mode, args.downscale)
+    image_registration(args.fn_moving, args.fn_fixed, args.fn_tmat, args.sigma, args.metric, args.mode, args.downsample)
