@@ -5,7 +5,7 @@
         <import>fp_conversion.xml</import>
         <import>validators.xml</import>
         <import>tests.xml</import>
-        <token name="@TOOL_VERSION@">0.1</token>
+        <token name="@TOOL_VERSION@">0.1.1</token>
     </macros>
     <creator>
         <expand macro="creators/bmcv"/>

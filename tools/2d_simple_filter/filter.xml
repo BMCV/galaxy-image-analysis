@@ -7,7 +7,7 @@
         <import>creators.xml</import>
         <import>tests.xml</import>
         <token name="@TOOL_VERSION@">1.16.3</token>
-        <token name="@VERSION_SUFFIX@">1</token>
+        <token name="@VERSION_SUFFIX@">2</token>
         <!--
         === MACROS: UI text tokens ===
         -->
@@ -180,7 +180,7 @@
 
         python '$__tool_directory__/filter.py'
 
-        #if $input.extension == "zarr"
+        #if $setup.input.extension == "zarr"
             '$setup.input.extra_files_path/$setup.input.metadata.store_root'
         #else
             '$setup.input'
