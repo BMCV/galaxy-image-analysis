@@ -41,8 +41,6 @@
         --rules    '$rules'
         --params   '$params'
 
-        $produce_qc
-
         --verbose
 
     ]]></command>
@@ -50,7 +48,8 @@
         <configfile name="params"><![CDATA[
             {
 
-                "missing": "$missing"
+                "missing": "$missing",
+                "qc": "$qc"
 
             }
         ]]></configfile>
@@ -70,7 +69,7 @@
             <option value="remove">Remove objects without features</option>
             <option value="keep">Keep objects without features</option>
         </param>
-        <param name="produce_qc" type="boolean" truevalue="--output_qc 'qc.tsv'" falsevalue="" checked="false" label="Write QC output"
+        <param name="produce_qc" type="boolean" truevalue="qc.tsv" falsevalue="" checked="false" label="Write QC output"
                help="Writes a table with the number of removed objects per rule (below the minimum and above the maximum), and the total and retained number of objects."/>
     </inputs>
     <outputs>

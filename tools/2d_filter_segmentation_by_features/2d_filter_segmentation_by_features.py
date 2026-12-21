@@ -12,7 +12,6 @@ if __name__ == "__main__":
     tool.add_output_image('output')
     tool.parser.add_argument('--features', type=str, required=True)
     tool.parser.add_argument('--rules', type=str, required=True)
-    tool.parser.add_argument('--output_qc', type=str, default=None)
     tool.parse_args()
 
     features = pd.read_csv(tool.args.raw_args.features, delimiter='\t', index_col='label')
@@ -105,7 +104,7 @@ if __name__ == "__main__":
                 print(line)
 
         # Write the optional QC output (one row per rule, plus a TOTAL row)
-        if tool.args.raw_args.output_qc:
+        if (qc_filepath := tool.args.params['qc']):
             for rule_index, side in label_removals.values():
                 if rule_index != 'missing':
                     rule_stats[rule_index][side] += 1
@@ -129,7 +128,7 @@ if __name__ == "__main__":
                 columns=['feature', 'min', 'max', 'below_min', 'above_max', 'removed', 'total_labels', 'retained_labels'],
             ).astype({
                 column: 'Int64' for column in ('below_min', 'above_max', 'removed', 'total_labels', 'retained_labels')
-            }).to_csv(tool.args.raw_args.output_qc, sep='\t', index=False)
+            }).to_csv(qc_filepath, sep='\t', index=False)
 
     except ValueError as err:
         exit(err.args[0])
