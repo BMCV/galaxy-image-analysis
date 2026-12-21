@@ -256,7 +256,6 @@
           (empty for the ``(missing features)`` and ``TOTAL`` rows).
         - ``below_min`` / ``above_max``: The number of unique object labels removed
           because their feature value was below the minimum or above the maximum.
-          Each object label is counted at most once, at the first rule it violated.
         - ``removed``: The total number of unique object labels removed by this row
           (``below_min`` + ``above_max``, or the number of labels with missing
           features in the ``(missing features)`` row).
