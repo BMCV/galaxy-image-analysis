@@ -5,7 +5,7 @@
         <import>tests.xml</import>
         <import>validators.xml</import>
         <token name="@TOOL_VERSION@">0.7.3</token>
-        <token name="@VERSION_SUFFIX@">1</token>
+        <token name="@VERSION_SUFFIX@">2</token>
     </macros>
     <creator>
         <expand macro="creators/bmcv"/>
@@ -48,7 +48,8 @@
         <configfile name="params"><![CDATA[
             {
 
-                "missing": "$missing"
+                "missing": "$missing",
+                "qc_filepath": "$produce_qc"
 
             }
         ]]></configfile>
@@ -68,19 +69,26 @@
             <option value="remove">Remove objects without features</option>
             <option value="keep">Keep objects without features</option>
         </param>
+        <param name="produce_qc" type="boolean" truevalue="qc.tsv" falsevalue="" checked="false" label="Write QC output"
+               help="Writes a table with the number of removed objects per rule (below the minimum and above the maximum), and the total and retained number of objects."/>
     </inputs>
     <outputs>
        <data format="tiff" name="output" from_work_dir="output.tiff"/>
+       <data format="tabular" name="qc" from_work_dir="qc.tsv" label="${tool.name} on ${on_string} (QC)">
+           <filter>produce_qc</filter>
+       </data>
     </outputs>
     <tests>
         <!-- Single-channel 2-D -->
-        <test>
+        <test expect_num_outputs="2">
             <param name="labels" value="input/input12.png"/>
             <param name="features" value="input/input12-features1.tsv"/>
             <param name="rules" value="input/input12-rules1.tsv"/>
+            <param name="produce_qc" value="true"/>
             <expand macro="tests/label_image_diff" name="output" value="output/input12.tiff" ftype="tiff">
                 <has_image_n_labels n="2" exclude_labels="0"/><!-- 5, 20 -->
             </expand>
+            <output name="qc" ftype="tabular" value="output/input12-qc1.tsv"/>
         </test>
         <test expect_failure="true">
             <param name="labels" value="input/input12.png"/>
@@ -99,18 +107,20 @@
                 <has_text text="No features available for label: 8"/>
             </assert_stderr>
         </test>
-        <test>
+        <test expect_num_outputs="2">
             <param name="labels" value="input/input12.png"/>
             <param name="features" value="input/input12-features2.tsv"/><!-- removed labels: 8, 20 -->
             <param name="rules" value="input/input12-rules1.tsv"/>
             <param name="missing" value="remove"/>
+            <param name="produce_qc" value="true"/>
             <output name="output" ftype="tiff">
                 <assert_contents>
                     <has_image_n_labels n="1" exclude_labels="0"/><!-- 5 -->
                 </assert_contents>
             </output>
+            <output name="qc" ftype="tabular" value="output/input12-qc4.tsv"/>
         </test>
-        <test>
+        <test expect_num_outputs="1">
             <param name="labels" value="input/input12.png"/>
             <param name="features" value="input/input12-features2.tsv"/><!-- removed labels: 8, 20 -->
             <param name="rules" value="input/input12-rules1.tsv"/>
@@ -121,54 +131,41 @@
                 </assert_contents>
             </output>
         </test>
-        <test>
+        <test expect_num_outputs="2">
             <param name="labels" value="input/input12.png"/>
             <param name="features" value="input/input12-features1.tsv"/>
             <param name="rules" value="input/input12-rules3.tsv"/><!-- filter by label: 5 -->
+            <param name="produce_qc" value="true"/>
             <output name="output" ftype="tiff">
                 <assert_contents>
                     <has_image_n_labels n="1" exclude_labels="0"/><!-- 5 -->
                 </assert_contents>
             </output>
+            <output name="qc" ftype="tabular" value="output/input12-qc3.tsv"/>
         </test>
         <!-- Single-channel 3-D -->
-        <test>
+        <test expect_num_outputs="1">
             <param name="labels" value="input/input9.zarr"/>
             <param name="features" value="input/input9-features.tsv"/>
             <param name="rules" value="input/input9-rules1.tsv"/>
             <!--
-            Preferrably, we would use the `tests/label_image_diff` macro here, but the `iou` metric currently does not support 3-D images.
-            As a fallback, we would the `tests/intensity_image_diff` macro, but this is currently bugged for bool images.
-
-            TODO: Employ
-            ```
-                <expand macro="tests/intensity_image_diff" name="output" value="output/input9-rules1.tiff" ftype="tiff"/>
-            ```
-            when https://github.com/galaxyproject/galaxy/pull/21527 is merged.
+            Preferrably, we would use the `tests/label_image_diff` macro here, but the `iou` metric currently does
+            not support 3-D images. As a fallback, we use the `tests/intensity_image_diff` macro:
             -->
-            <output name="output" ftype="tiff" value="output/input9-rules1.tiff" compare="sim_size" delta="0" delta_frac="0"/>
+            <expand macro="tests/intensity_image_diff" name="output" value="output/input9-rules1.tiff" ftype="tiff"/>
             <assert_stdout>
                 <has_line line='Spurious rules columns: "extra_column"'/>
             </assert_stdout>
         </test>
-        <test>
+        <test expect_num_outputs="1">
             <param name="labels" value="input/input9.zarr"/>
             <param name="features" value="input/input9-features.tsv"/>
             <param name="rules" value="input/input9-rules2.tsv"/>
-            <!--
-            Preferrably, we would use a content assertion here, but this is currently blocked by a bug.
-
-            TODO: Employ
-            ```
-                <output name="output" ftype="tiff">
-                    <assert_contents>
-                        <has_image_n_labels n="0" exclude_labels="0"/><!- all background ->
-                    </assert_contents>
-                </output>
-            ```
-            when https://github.com/galaxyproject/galaxy/pull/21527 is merged.
-            -->
-            <output name="output" ftype="tiff" value="output/input9-rules2.tiff" compare="sim_size" delta="0" delta_frac="0"/>
+            <output name="output" ftype="tiff">
+                <assert_contents>
+                    <has_image_n_labels n="0" exclude_labels="0"/><!-- all background -->
+                </assert_contents>
+            </output>
             <assert_stdout>
                 <has_line line='Spurious rules columns: "extra_column"'/>
             </assert_stdout>
@@ -233,8 +230,30 @@
         | eccentricity | 0.     | 0.5          |
         +--------------+--------+--------------+
 
+        With the optional **QC output**, a table is written with one row per rule,
+        an optional ``(missing features)`` row, and a final ``TOTAL`` row.
+        The columns of the QC table are:
+
+        - ``feature``: The name of the rule feature, or ``(missing features)`` for
+          objects removed because no features were available for them (with the
+          "Remove objects without features" option), or ``TOTAL`` for the summary row.
+        - ``min`` / ``max``: The minimum and maximum allowed values of the rule
+          (empty for the ``(missing features)`` and ``TOTAL`` rows).
+        - ``below_min`` / ``above_max``: The number of unique object labels removed
+          because their feature value was below the minimum or above the maximum.
+        - ``removed``: The total number of unique object labels removed by this row
+          (``below_min`` + ``above_max``, or the number of labels with missing
+          features in the ``(missing features)`` row).
+        - ``total_labels``: The total number of unique object labels in the label
+          map (non-template column, filled in the ``TOTAL`` row).
+        - ``retained_labels``: The number of unique object labels retained in the
+          output (non-template column, filled in the ``TOTAL`` row).
+
+        The ``TOTAL`` row sums ``below_min``, ``above_max`` and ``removed`` over all
+        preceding rows and reports ``total_labels`` and ``retained_labels``.
+
     </help>
     <citations>
-        <citation type="doi">10.1016/j.jbiotec.2017.07.019</citation>
+        <citation type="doi">10.1186/s12859-026-06755-y</citation>
     </citations>
 </tool>
