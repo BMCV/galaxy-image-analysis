@@ -4,7 +4,7 @@
         <import>creators.xml</import>
         <import>tests.xml</import>
         <token name="@TOOL_VERSION@">0.7.3</token>
-        <token name="@VERSION_SUFFIX@">0</token>
+        <token name="@VERSION_SUFFIX@">1</token>
         <xml name="bound" tokens="name,label,help">
             <param name="@NAME@" type="float" optional="true" label="@LABEL@" help="@HELP@"/>
         </xml>
