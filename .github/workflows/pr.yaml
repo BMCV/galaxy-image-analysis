@@ -298,7 +298,7 @@ jobs:
           if [ -f gialint.err ]; then
             rm gialint.err
           fi
-          python -m gialint --tool_path "$file" 2>gialint.err || failed=1
+          python -m gialint --tool_path "$file" 2>gialint.err | sed '/^$/d' || failed=1
           if [[ -s gialint.err ]]; then
             echo '|'
             sed 's/^/│ /' gialint.err
