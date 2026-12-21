@@ -49,7 +49,7 @@
             {
 
                 "missing": "$missing",
-                "qc": "$qc"
+                "qc_filepath": "$produce_qc"
 
             }
         ]]></configfile>

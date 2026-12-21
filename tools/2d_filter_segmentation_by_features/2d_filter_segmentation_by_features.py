@@ -104,7 +104,7 @@ if __name__ == "__main__":
                 print(line)
 
         # Write the optional QC output (one row per rule, plus a TOTAL row)
-        if (qc_filepath := tool.args.params['qc']):
+        if (qc_filepath := tool.args.params['qc_filepath']):
             for rule_index, side in label_removals.values():
                 if rule_index != 'missing':
                     rule_stats[rule_index][side] += 1
