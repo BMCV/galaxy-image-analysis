@@ -5,10 +5,10 @@ owner: imgteam
 categories:
   - Imaging
 
-description: 2D nucleus segmentation with StarDist.
+description: 2D cell nucleus segmentation with StarDist.
 
 long_description: |
-  Segments nuclei in 2D microscopy images with StarDist, a deep-learning based
+  Segments cell nuclei in 2D microscopy images with StarDist, a deep-learning based
   method for star-convex polygon segmentation. Offers the pretrained StarDist
   models, or custom trained models uploaded as zip archives.
 

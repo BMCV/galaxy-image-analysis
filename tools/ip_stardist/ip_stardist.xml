@@ -1,4 +1,4 @@
-<tool id="ip_stardist" name="Segment nuclei with StarDist" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+<tool id="ip_stardist" name="Segment cell nuclei with StarDist" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
     <description>2D nuclear segmentation</description>
     <macros>
         <import>creators.xml</import>
@@ -94,7 +94,7 @@
     </tests>
     <help><![CDATA[
 
-        **Segments nuclei with a 2D StarDist model**
+        **Segments cell nuclei with a 2D StarDist model**
 
         StarDist detects star-convex object shapes; the pretrained models are trained on
         fluorescence nuclei images (versatile fluo), H&E-stained nuclei (versatile he) and
