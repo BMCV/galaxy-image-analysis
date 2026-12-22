@@ -1,5 +1,5 @@
 <tool id="ip_mindagap_duplicate_finder" name="Mark duplicate spots in spot table" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
-    <description>with mindagap duplicate_finder (spot tables of tiled images)</description>
+    <description>with mindagap</description>
     <macros>
         <import>creators.xml</import>
         <token name="@TOOL_VERSION@">0.0.2</token>
