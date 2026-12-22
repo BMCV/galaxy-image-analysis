@@ -2,6 +2,7 @@
     <description>with mindagap</description>
     <macros>
         <import>creators.xml</import>
+        <import>validators.xml</import>
         <token name="@TOOL_VERSION@">0.0.2</token>
         <token name="@VERSION_SUFFIX@">0</token>
     </macros>
@@ -38,7 +39,11 @@
 
     ]]></command>
     <inputs>
-        <param name="input" type="data" format="tiff" label="Panorama image with tile gaps"/>
+        <param name="input" type="data" format="tiff" label="Panorama image with tile gaps">
+            <expand macro="validators/is_single_channel"/>
+            <expand macro="validators/is_single_frame"/>
+            <expand macro="validators/is_2d"/>
+        </param>
         <param name="box_size" type="integer" value="3" min="1" label="Box size" help="Size of the Gaussian blur kernel used to fill the gaps, in pixels. A larger box size fills bigger gaps, but is less accurate. Must be an odd number."/>
         <param name="rounds" type="integer" value="40" min="1" label="Number of rounds" help="Number of Gaussian blur rounds applied to the gap area. More rounds give smoother fills, but take longer."/>
         <param name="xtilesize" type="integer" value="2144" min="1" label="X tile size" help="Distance between gridlines on the X axis, in pixels."/>
@@ -91,9 +96,8 @@
         The **tile sizes** must match the acquisition grid of the image (e.g. 2144 pixels
         for Molecular Cartography acquisitions).
 
-        The tool is applied to single 2D images; run it on a collection of images to process a
-        batch of samples. Z-stacked images are processed slice by slice. The output is written
-        as an uncompressed TIFF.
+        The tool is applied to single-channel 2-D images; run it on a collection of images to
+        process a batch of samples. The output is written as an uncompressed TIFF.
 
     ]]></help>
     <citations>

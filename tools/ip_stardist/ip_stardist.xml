@@ -24,6 +24,9 @@
         <requirement type="package" version="80.9.0">setuptools</requirement>
         <requirement type="package" version="6.0">unzip</requirement>
     </requirements>
+    <required_files>
+        <include type="literal" path="stardist_predict.py"/>
+    </required_files>
     <command detect_errors="aggressive"><![CDATA[
 
         cp '$image' input.tiff
@@ -39,13 +42,8 @@
             && stardist_model='$model_source.model'
         #end if
 
-        && stardist-predict2d
-        -i input.tiff
-        -o .
-        --model "\$stardist_model"
-        --n_tiles '$n_tiles_y' '$n_tiles_x'
-
-        && mv input.stardist.tif '$mask'
+        && python '$__tool_directory__/stardist_predict.py'
+        input.tiff '$mask' "\$stardist_model" '$n_tiles_y' '$n_tiles_x'
 
     ]]></command>
     <inputs>
@@ -89,6 +87,19 @@
             <param name="n_tiles_y" value="3"/>
             <expand macro="tests/label_image_diff" name="mask" value="res_mask.tiff" ftype="tiff">
                 <has_image_n_labels n="13" exclude_labels="0"/>
+            </expand>
+        </test>
+        <!-- Segment an RGB H&amp;E image with the versatile H&amp;E model -->
+        <test>
+            <param name="image" value="nuclear_rgb.tiff"/>
+            <conditional name="model_source">
+                <param name="source" value="pretrained"/>
+                <param name="model" value="2D_versatile_he"/>
+            </conditional>
+            <param name="n_tiles_x" value="3"/>
+            <param name="n_tiles_y" value="3"/>
+            <expand macro="tests/label_image_diff" name="mask" value="res_mask_rgb.tiff" ftype="tiff">
+                <has_image_n_labels n="2" exclude_labels="0"/>
             </expand>
         </test>
     </tests>

@@ -2,6 +2,7 @@
     <description></description>
     <macros>
         <import>creators.xml</import>
+        <import>validators.xml</import>
         <token name="@TOOL_VERSION@">0.1.0</token>
         <token name="@VERSION_SUFFIX@">0</token>
     </macros>
@@ -46,7 +47,11 @@
 
     ]]></command>
     <inputs>
-        <param name="label_map" type="data" format="tiff" label="Label map" help="2-D label image, e.g., from a segmentation tool (background 0, one unique label per object)."/>
+        <param name="label_map" type="data" format="tiff" label="Label map" help="2-D label image, e.g., from a segmentation tool (background 0, one unique label per object).">
+            <expand macro="validators/is_single_channel"/>
+            <expand macro="validators/is_single_frame"/>
+            <expand macro="validators/is_2d"/>
+        </param>
         <param name="detections" type="data" format="tabular,csv,tsv" label="Detections" help="Table with one row per detection (e.g., a spot table such as the output of 'Perform 2-D spot detection'), with a header line unless stated otherwise. The output keeps all columns and row order, with the assigned label appended as an extra column."/>
         <param name="x_column" type="data_column" data_ref="detections" label="X coordinate column"/>
         <param name="y_column" type="data_column" data_ref="detections" label="Y coordinate column"/>
