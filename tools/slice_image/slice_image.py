@@ -3,10 +3,9 @@ import os.path
 import random
 import warnings
 
-import giatools.io
+import giatools
 import numpy as np
 import skimage.feature
-import skimage.io
 import skimage.util
 
 
@@ -27,26 +26,17 @@ def slice_image(
 
     random.seed(seed)
 
-    img_raw, _, _ = giatools.io.imreadraw(input_file)
-    img_raw = np.asarray(img_raw)
-    if img_raw.ndim == 2:
-        img_raw = np.expand_dims(img_raw, 2)  # (Y, X) -> (Y, X, 1)
+    img = giatools.Image.read(input_file, normalize_axes='YXC')
+    img_raw = np.asarray(img.data)
 
     mask = None
     if foreground_mask is not None:
-        mask, _, _ = giatools.io.imreadraw(foreground_mask)
-        mask = np.asarray(mask)
-        if mask.ndim == 3:
-            if mask.shape[2] != 1:
-                raise ValueError('The foreground mask must be a single-channel image')
-            mask = mask[:, :, 0]
-        elif mask.ndim != 2:
-            raise ValueError('The foreground mask must be a 2-D single-channel image')
+        mask = giatools.Image.read(foreground_mask, normalize_axes='YX')
+        mask = np.asarray(mask.data) != 0
         if mask.shape != img_raw.shape[:2]:
             raise ValueError(
                 f'The foreground mask dimensions {mask.shape} do not match the input image dimensions {img_raw.shape[:2]}',
             )
-        mask = mask != 0
     elif fg_fraction > 0:
         raise ValueError('A foreground mask is required when a minimum foreground fraction is specified')
 
@@ -90,22 +80,29 @@ def slice_image(
                 if foreground_fraction < fg_fraction:
                     continue
 
-            if limit_slices:
-                if i in sample:
-                    res = skimage.util.img_as_uint(patches_raw[i])  # Attention: precision loss
-                    skimage.io.imsave(os.path.join(out_folder, "%d.tiff") % i, res, plugin='tifffile')
-                    kept.append(i)
-            else:
-                res = skimage.util.img_as_uint(patches_raw[i])  # Attention: precision loss
-                skimage.io.imsave(os.path.join(out_folder, "%d.tiff") % i, res, plugin='tifffile')
+            if not limit_slices or i in sample:
+                giatools.Image(
+                    data=patches_raw[i],
+                    axes=img.axes,
+                    metadata=img.metadata,
+                ).normalize_axes_like(
+                    img.original_axes,
+                ).write(
+                    os.path.join(out_folder, "%d.tiff") % i,
+                )
                 kept.append(i)
 
     # Export the retained patches as an HDF5 dataset (shape: patches x height x width x channels)
     if h5_path is not None:
-        _write_h5(h5_path, [skimage.util.img_as_uint(patches_raw[i]) for i in kept], shape_hint=(ph, pw, img_raw.shape[2]))
+        _write_h5(
+            h5_path,
+            [patches_raw[i] for i in kept],
+            shape_hint=(ph, pw, img_raw.shape[2]),
+            dtype=img_raw.dtype,
+        )
 
 
-def _write_h5(h5_path, patches, shape_hint=None):
+def _write_h5(h5_path, patches, shape_hint=None, dtype=np.uint16):
     if h5_path is None:
         return
     import h5py
@@ -115,7 +112,7 @@ def _write_h5(h5_path, patches, shape_hint=None):
         else:
             # All patches were filtered out: write an empty dataset so the
             # declared output exists (shape per shape_hint if available)
-            f.create_dataset('patches', shape=(0, *shape_hint) if shape_hint else (0,), dtype='uint16')
+            f.create_dataset('patches', shape=(0, *shape_hint) if shape_hint else (0,), dtype=dtype)
 
 
 if __name__ == "__main__":
