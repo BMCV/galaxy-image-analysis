@@ -4,27 +4,20 @@ import os.path
 import random
 import warnings
 
-import giatools.io
+import giatools
 import numpy as np
 import skimage.feature
-import skimage.io
 import skimage.util
 
 
 def _read_mask(path, expected_shape):
-    mask, _, _ = giatools.io.imreadraw(path)
-    mask = np.asarray(mask)
-    if mask.ndim == 3:
-        if mask.shape[2] != 1:
-            raise ValueError('The foreground mask must be a single-channel image')
-        mask = mask[:, :, 0]
-    elif mask.ndim != 2:
-        raise ValueError('The foreground mask must be a 2-D single-channel image')
+    mask = giatools.Image.read(path, normalize_axes='YX')
+    mask = np.asarray(mask.data) != 0
     if mask.shape != expected_shape:
         raise ValueError(
             f'The foreground mask dimensions {mask.shape} do not match the input image dimensions {expected_shape}',
         )
-    return mask != 0
+    return mask
 
 
 def _windows(img, patch_height, patch_width, stride, pad):
@@ -76,10 +69,8 @@ def slice_image(
 
     random.seed(seed)
 
-    img_raw, _, _ = giatools.io.imreadraw(input_file)
-    img_raw = np.asarray(img_raw)
-    if img_raw.ndim == 2:
-        img_raw = img_raw[:, :, np.newaxis]  # (Y, X) -> (Y, X, 1)
+    img = giatools.Image.read(input_file, normalize_axes='YXC')
+    img_raw = np.asarray(img.data)
 
     mask = None
     if foreground_mask is not None:
@@ -138,14 +129,18 @@ def slice_image(
         if limit_slices and index not in sample:
             continue
 
-        res = skimage.util.img_as_uint(patch)  # Attention: precision loss
-        if res.ndim == 3 and res.shape[2] == 1:
-            # single-channel patches are saved as 2D images
-            res = res[:, :, 0]
-        skimage.io.imsave(os.path.join(out_folder, "%d.tiff") % index, res, plugin='tifffile')
+        giatools.Image(
+            data=patch,
+            axes=img.axes,
+            metadata=img.metadata,
+        ).normalize_axes_like(
+            img.original_axes,
+        ).write(
+            os.path.join(out_folder, "%d.tiff") % index,
+        )
 
         if h5_path is not None:
-            h5_patches.append(skimage.util.img_as_uint(patch))
+            h5_patches.append(patch)
 
         # ROI of the window in the original image (before any padding)
         coordinates_rows.append((
@@ -157,7 +152,12 @@ def slice_image(
         ))
 
     if h5_path is not None:
-        _write_h5(h5_path, h5_patches, shape_hint=(ph, pw, img_raw.shape[2]))
+        _write_h5(
+            h5_path,
+            h5_patches,
+            shape_hint=(ph, pw, img_raw.shape[2]),
+            dtype=img_raw.dtype,
+        )
 
     if coordinates is not None:
         with open(coordinates, 'w') as fh:
@@ -166,7 +166,7 @@ def slice_image(
                 fh.write('\t'.join(str(value) for value in row) + '\n')
 
 
-def _write_h5(h5_path, patches, shape_hint=None):
+def _write_h5(h5_path, patches, shape_hint=None, dtype=np.uint16):
     import h5py
     with h5py.File(h5_path, 'w') as f:
         if patches:
@@ -174,7 +174,7 @@ def _write_h5(h5_path, patches, shape_hint=None):
         else:
             # All patches were filtered out: write an empty dataset so the
             # declared output exists (shape per shape_hint if available)
-            f.create_dataset('patches', shape=(0, *shape_hint) if shape_hint else (0,), dtype='uint16')
+            f.create_dataset('patches', shape=(0, *shape_hint) if shape_hint else (0,), dtype=dtype)
 
 
 if __name__ == "__main__":
