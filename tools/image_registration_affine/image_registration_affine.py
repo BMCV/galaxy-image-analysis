@@ -7,7 +7,7 @@ See file LICENSE for detail or copy at https://opensource.org/licenses/MIT
 """
 import argparse
 
-import giatools.io
+import giatools
 import numpy as np
 import pandas as pd
 from scipy.ndimage import map_coordinates
@@ -58,7 +58,14 @@ def _params_to_tmat(params, mode):
     return tmat
 
 
-def affine_registration(params, moving, fixed, metric='mae', mode='affine'):
+def compute_affine_registration_residuals(params, moving, fixed, metric='mae', mode='affine'):
+    """
+    Compute per-pixel residuals for affine image registration.
+
+    An affine transformation matrix is first constructed from `params`. It is then used to map pixel
+    coordinates in the `fixed` image to sampling coordinates in the `moving` image. Moving-image
+    samples outside the image are handled using nearest-edge values.
+    """
     tmat = _params_to_tmat(params, mode)
     trans = ProjectiveTransform(matrix=tmat)
     warped_coords = warp_coords_batch(trans, fixed.shape)
@@ -91,23 +98,43 @@ def affine_registration(params, moving, fixed, metric='mae', mode='affine'):
 
 
 def read_img_as_gray(fn):
-    im, _, _ = giatools.io.imreadraw(fn)
-    im = np.asarray(im)
-    nDims = len(im.shape)
-    assert nDims in [2, 3], 'this tool does not support multichannel images'
-    if nDims == 3:
-        assert im.shape[-1] in [3, 4], 'this tool does not support multichannel images'
-        if im.shape[-1] == 4:
-            im = rgba2rgb(im)
-        im = rgb2gray(im)
-    im = im.astype(float)
-    im = im / np.max(im)
-    return im
+    im = giatools.Image.read(fn, normalize_axes='YXC')
+    data = np.asarray(im.data)
+    match data.shape[im.axes.index('C')]:
+        case 1:
+            data = data[:, :, 0]
+        case 3:
+            data = rgb2gray(data)
+        case 4:
+            data = rgb2gray(rgba2rgb(data))
+        case _:
+            raise ValueError(
+                'This tool only supports single-channel images and '
+                'multi-channel images with 3 or 4 channels (RGB, RGBA).'
+            )
+    return data.astype(float)
 
 
-def image_registration(fn_moving, fn_fixed, fn_out, smooth_sigma=3, metric='lcc', mode='affine', downsample=1):
-    moving = read_img_as_gray(fn_moving)
-    fixed = read_img_as_gray(fn_fixed)
+def convert_intensities(image, intensity_conversion):
+    match intensity_conversion:
+        case '':
+            pass
+        case 'max-norm':
+            image = image / (np.abs(image).max() + 1e-8)  # avoid division by zero
+        case '0-1-norm':
+            image = image - image.min()
+            image = image / (image.max() + 1e-8)  # avoid division by zero
+        case 'z-transform':
+            image = image - image.mean()
+            image = image / (image.std() + 1e-8)  # avoid division by zero
+        case _:
+            raise ValueError(f'Unknown intensity conversion: "{intensity_conversion}"')
+    return image
+
+
+def image_registration(fn_moving, fn_fixed, fn_out, smooth_sigma=3, metric='lcc', mode='affine', downsample=1, intensity_conversion=''):
+    moving = convert_intensities(read_img_as_gray(fn_moving), intensity_conversion)
+    fixed = convert_intensities(read_img_as_gray(fn_fixed), intensity_conversion)
 
     moving = gaussian(moving, sigma=smooth_sigma)
     fixed = gaussian(fixed, sigma=smooth_sigma)
@@ -120,7 +147,7 @@ def image_registration(fn_moving, fn_fixed, fn_out, smooth_sigma=3, metric='lcc'
         x0 = np.array([0, 0], dtype='float64')
     else:
         x0 = np.array([1, 0, 0, 0, 1, 0], dtype='float64')
-    result = least_squares(affine_registration, x0, args=(moving, fixed, metric, mode))
+    result = least_squares(compute_affine_registration_residuals, x0, args=(moving, fixed, metric, mode))
 
     tmat = _params_to_tmat(result.x, mode)
 
@@ -147,6 +174,8 @@ if __name__ == "__main__":
                         help="Transformation model: 'affine' (6 degrees of freedom) or 'translation' (rigid shift, 2 degrees of freedom)")
     parser.add_argument("downsample", nargs="?", type=int, default=1,
                         help="Estimate the transformation on images downsampled by this factor (default: 1, no downsampling)")
+    parser.add_argument("intensity_conversion", nargs="?", default="", choices=["", "max-norm", "0-1-norm", "z-transform"],
+                        help="Conversion of image intensities")
     args = parser.parse_args()
 
-    image_registration(args.fn_moving, args.fn_fixed, args.fn_tmat, args.sigma, args.metric, args.mode, args.downsample)
+    image_registration(args.fn_moving, args.fn_fixed, args.fn_tmat, args.sigma, args.metric, args.mode, args.downsample, args.intensity_conversion)

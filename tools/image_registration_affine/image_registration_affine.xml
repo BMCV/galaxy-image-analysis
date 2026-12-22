@@ -30,6 +30,7 @@
          '$metric'
          '$mode'
          '$downsample'
+         '$intensity_conversion'
     ]]>
     </command>
     <inputs>
@@ -56,6 +57,13 @@
         </param>
         <param name="downsample" type="integer" value="1" min="1" max="100" label="Internal downsampling factor"
                help="Estimate the transformation on images downsampled by this factor (speed-up for large images). The reported transformation matrix is always expressed in full-resolution coordinates. Use 1 to disable downsampling." />
+        <param name="intensity_conversion" type="select" label="Conversion of image intensities"
+               help="Maximum normalization is performed by division by the maximum of &lt;em&gt;the absolute values of&lt;/em&gt; the image intensities.">
+            <option value="" selected="True">None (use original image intensities)</option>
+            <option value="max-norm">Maximum normalization (divide by maximum intensity)</option>
+            <option value="0-1-norm">Normalize to the range [0, 1]</option>
+            <option value="z-transform">Normalize via z-transform</option>
+        </param>
     </inputs>
     <outputs>
        <data format="tabular" name="fn_tmat" />
@@ -66,6 +74,7 @@
         <param name="fn_fixed" value="fixed.png"/>
         <param name="sigma" value="3"/>
         <param name="metric" value="lcc"/>
+        <param name="intensity_conversion" value="max-norm"/>
         <output name="fn_tmat" value="tmat.tsv" ftype="tabular" compare="diff" lines_diff="6"/>
       </test>
       <test>
@@ -75,6 +84,7 @@
         <param name="sigma" value="3"/>
         <param name="metric" value="mse"/>
         <param name="mode" value="translation"/>
+        <param name="intensity_conversion" value="max-norm"/>
         <output name="fn_tmat" ftype="tabular">
           <assert_contents>
             <has_n_lines n="3"/>
@@ -90,7 +100,35 @@
         <param name="sigma" value="3"/>
         <param name="metric" value="lcc"/>
         <param name="downsample" value="2"/>
+        <param name="intensity_conversion" value="max-norm"/>
         <output name="fn_tmat" value="tmat_downscaled.tsv" ftype="tabular" compare="diff" lines_diff="8"/>
+      </test>
+      <test>
+        <!-- no intensity conversion -->
+        <param name="fn_moving" value="moving.png"/>
+        <param name="fn_fixed" value="fixed.png"/>
+        <param name="sigma" value="3"/>
+        <param name="metric" value="lcc"/>
+        <param name="intensity_conversion" value=""/>
+        <output name="fn_tmat" value="tmat.tsv" ftype="tabular" compare="diff" lines_diff="6"/>
+      </test>
+      <test>
+        <!-- normalization to [0, 1] -->
+        <param name="fn_moving" value="moving.png"/>
+        <param name="fn_fixed" value="fixed.png"/>
+        <param name="sigma" value="3"/>
+        <param name="metric" value="lcc"/>
+        <param name="intensity_conversion" value="0-1-norm"/>
+        <output name="fn_tmat" value="tmat.tsv" ftype="tabular" compare="diff" lines_diff="6"/>
+      </test>
+      <test>
+        <!-- z-transform normalization -->
+        <param name="fn_moving" value="moving.png"/>
+        <param name="fn_fixed" value="fixed.png"/>
+        <param name="sigma" value="3"/>
+        <param name="metric" value="lcc"/>
+        <param name="intensity_conversion" value="z-transform"/>
+        <output name="fn_tmat" value="tmat.tsv" ftype="tabular" compare="diff" lines_diff="6"/>
       </test>
     </tests>
     <help>
@@ -101,6 +139,8 @@
     The transformation can be estimated either as a full affine transformation (6 degrees of freedom) or as a pure translation (rigid shift, 2 degrees of freedom).
 
     Optionally, the estimation can be performed internally on downsampled images (parameter *Internal downsampling factor*) to speed up processing of large images; the reported transformation matrix is always expressed in full-resolution coordinates.
+
+    The *Conversion of image intensities* parameter optionally normalizes the intensities of both input images before estimation: *Maximum normalization* divides by the maximum absolute intensity, *Normalize to the range [0, 1]* rescales each image to [0, 1], and *Normalize via z-transform* subtracts the mean and divides by the standard deviation. By default, the original image intensities are used.
 
     The output is a TSV file containing the 3x3 homogeneous transformation matrix (mapping the moving image to the fixed image) that can be applied with the tool **Perform projective transformation of an image**.
     </help>
