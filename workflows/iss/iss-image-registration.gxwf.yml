@@ -50,6 +50,7 @@ steps:
     state:
       mode: translation
       downsample: 5
+      intensity_conversion: max-norm
     in:
       fn_moving: round_dapi_images
       fn_fixed: anchor_nuclei

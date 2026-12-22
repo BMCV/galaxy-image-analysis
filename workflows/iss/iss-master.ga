@@ -408,7 +408,8 @@
             "tool_state": {
               "__page__": 0,
               "mode": "translation",
-              "downsample": 5
+              "downsample": 5,
+              "intensity_conversion": "max-norm"
             },
             "tool_id": "ip_image_registration",
             "position": {
