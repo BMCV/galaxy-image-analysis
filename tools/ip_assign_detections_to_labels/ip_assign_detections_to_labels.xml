@@ -1,5 +1,5 @@
 <tool id="ip_assign_detections_to_labels" name="Assign detections to labels" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
-    <description>append the label at each point to a detections table</description>
+    <description></description>
     <macros>
         <import>creators.xml</import>
         <token name="@TOOL_VERSION@">0.1.0</token>
