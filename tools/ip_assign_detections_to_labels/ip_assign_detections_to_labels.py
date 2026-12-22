@@ -8,22 +8,29 @@
 import argparse
 import math
 
+import giatools
+import giatools.pandas
 import numpy as np
 import pandas as pd
-import tifffile
 
 
 def resolve_column(table, token, what):
-    # data_column parameters arrive as 1-based column numbers (as strings);
-    # a non-numeric token is treated as a column name
-    if str(token).isdigit():
+    """Resolve a Galaxy ``data_column`` value to a column name of the table.
+
+    Galaxy may pass a 1-based column number (as a string) or a column header
+    name. Numeric tokens are validated against the table width; non-numeric
+    tokens are resolved with :func:`giatools.pandas.find_column`.
+    """
+    token = str(token)
+    if token.isdigit():
         number = int(token)
         if number < 1 or number > len(table.columns):
             raise ValueError(f"Selected {what} column number {number} is out of range (1-{len(table.columns)})")
         return table.columns[number - 1]
-    if token not in table.columns:
-        raise ValueError(f"{what} column '{token}' not found in the table")
-    return token
+    try:
+        return giatools.pandas.find_column(table, [token])
+    except KeyError as exc:
+        raise ValueError(f"{what} column '{token}' not found in the table") from exc
 
 
 def lookup_labels(label_image, x_values, y_values):
@@ -67,11 +74,9 @@ if __name__ == "__main__":
     if args.output_counts and not args.counts:
         parser.error("--output_counts requires --counts")
 
-    # Read the label map and squeeze singleton axes
-    label_image = tifffile.imread(args.label_map)
-    label_image = np.squeeze(label_image)
-    if label_image.ndim != 2:
-        raise ValueError(f"The label map must be a 2-D image, got {label_image.ndim} dimensions after squeezing singleton axes")
+    # Read the label map and normalize its axes to YX (honoring axis metadata)
+    label_image = giatools.Image.read(args.label_map, normalize_axes='YX')
+    label_image = np.asarray(label_image.data)
 
     # Read the detections table, preserving the original columns and order
     detections = pd.read_csv(args.detections, sep=None, engine="python", header=0 if not args.no_header else None)

@@ -1,5 +1,5 @@
-<tool id="ip_stardist" name="Segment cell nuclei with StarDist" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
-    <description>2D nuclear segmentation</description>
+<tool id="ip_stardist" name="Perform segmentation using star-convex shape priors" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
+    <description>with StarDist</description>
     <macros>
         <import>creators.xml</import>
         <import>tests.xml</import>
