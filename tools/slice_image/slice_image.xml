@@ -3,6 +3,7 @@
     <macros>
         <import>creators.xml</import>
         <import>tests.xml</import>
+        <import>validators.xml</import>
     </macros>
     <creator>
         <expand macro="creators/bmcv" />
@@ -52,7 +53,10 @@
 
     ]]></command>
     <inputs>
-        <param name="input_file" type="data" format="tiff,png" label="Input image"/>
+        <param name="input_file" type="data" format="tiff,png" label="Input image">
+            <expand macro="validators/is_single_frame"/>
+            <expand macro="validators/is_2d"/>
+        </param>
         <conditional name="foreground_filter">
             <param name="use" type="select" label="Filter patches by foreground mask" help="If enabled, patches are filtered by the amount of foreground (non-zero mask pixels) covered by a user-provided mask image.">
                 <option value="no" selected="true">No</option>
@@ -60,7 +64,11 @@
             </param>
             <when value="no"/>
             <when value="yes">
-                <param name="mask" type="data" format="tiff,png" label="Foreground mask" help="Single-channel image with the same dimensions as the input image; non-zero pixels are considered foreground."/>
+                <param name="mask" type="data" format="tiff,png" label="Foreground mask" help="Single-channel image with the same dimensions as the input image; non-zero pixels are considered foreground.">
+                    <expand macro="validators/is_single_channel"/>
+                    <expand macro="validators/is_single_frame"/>
+                    <expand macro="validators/is_2d"/>
+                </param>
                 <param name="min_fraction" type="float" value="0.5" min="0" max="1" label="Minimum foreground fraction" help="Discard patches whose fraction of foreground (non-zero mask) pixels is below this value."/>
             </when>
         </conditional>
@@ -114,7 +122,7 @@
             <param name="input_file" value="fg_input.tiff"/>
             <conditional name="foreground_filter">
                 <param name="use" value="yes"/>
-                <param name="mask" value="fg_input.tiff"/>
+                <param name="mask" value="fg_mask_nonbinary.tiff"/>
                 <param name="min_fraction" value="0.5"/>
             </conditional>
             <param name="stride" value="32"/>
