@@ -1,5 +1,5 @@
 <tool id="ip_mindagap_fill" name="Fill grid gaps in image" version="@TOOL_VERSION@+galaxy@VERSION_SUFFIX@" profile="23.0">
-    <description>with mindagap (tile grid gap removal)</description>
+    <description>with mindagap</description>
     <macros>
         <import>creators.xml</import>
         <token name="@TOOL_VERSION@">0.0.2</token>
