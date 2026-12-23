@@ -45,9 +45,6 @@
             --foreground_mask '$foreground_filter.mask'
             --fg_fraction '$foreground_filter.min_fraction'
         #end if
-        #if $tile_size_table
-            --tile_size_table '$tile_size_table'
-        #end if
         #if $pad
             --pad
         #end if
@@ -80,10 +77,9 @@
                 <param name="min_fraction" type="float" value="0.5" min="0" max="1" label="Minimum foreground fraction" help="Discard patches whose fraction of foreground (non-zero mask) pixels is below this value."/>
             </when>
         </conditional>
-        <param name="stride" type="integer" value="16" min="1" label="Stride" help="Minimum offset between any two patches in pixels. When a tile-size table is provided, the stride is set to the tile size instead."/>
-        <param name="patch_size" type="integer" value="64" min="1" label="Patch width" help="Width of the patches in pixels. Ignored if a tile-size table is provided."/>
-        <param name="patch_size_y" type="integer" optional="true" min="1" label="Patch height" help="Height of the patches in pixels. If left empty, the patch width is used."/>
-        <param name="tile_size_table" type="data" format="tabular,tsv" optional="true" label="Tile-size table" help="Read the patch size from this table (e.g., the 'picked tile size' output of 'Estimate tile size'), overriding the patch width and setting the stride to the tile size. The tile size is expected to be a single integer."/>
+        <param name="stride" type="integer" value="16" min="1" label="Stride" help="Minimum offset between any two patches in pixels. Can be connected to an integer parameter in a workflow, e.g. to use a dynamically estimated tile size."/>
+        <param name="patch_size" type="integer" value="64" min="1" label="Patch width" help="Width of the patches in pixels. Can be connected to an integer parameter in a workflow, e.g. to use a tile size parsed from an upstream tool output with the Parse parameter value tool."/>
+        <param name="patch_size_y" type="integer" optional="true" min="1" label="Patch height" help="Height of the patches in pixels. If left empty, the patch width is used. Can also be connected to an integer parameter in a workflow."/>
         <param name="bg_thresh" type="float" value="0" min="0" label="Maximum patch homogeneity" help="If larger than 0, patches with a homogeneity above this threshold will be considered as purely background and discarded."/>
         <param name="n_thresh" type="integer" label="Maximum number of patches" value="0" min="0" help="If larger than 0, only the specified number of patches will be retained (or less). Those will be selected randomly."/>
         <param name="seed" type="integer" value="0" min="0" label="Random seed" help="Seed for random patch selection (used when a maximum number of patches is specified)."/>
@@ -202,19 +198,6 @@
             </output_collection>
             <output name="coordinates" value="gray_padded_coordinates.tsv" ftype="tabular" compare="diff" lines_diff="2"/>
         </test>
-        <!-- Patch size read from a tile-size table (overrides patch size and stride) -->
-        <test expect_num_outputs="2">
-            <param name="input_file" value="input.tiff"/>
-            <param name="stride" value="16"/>
-            <param name="tile_size_table" value="tile_size.tabular" ftype="tabular"/>
-            <param name="pad" value="true"/>
-            <output_collection name="slices" type="list" count="15">
-                <expand macro="tests/intensity_image_diff/element" name="0.tiff" value="padded_0.tiff" ftype="tiff"/>
-                <expand macro="tests/intensity_image_diff/element" name="2.tiff" value="padded_2.tiff" ftype="tiff"/>
-                <expand macro="tests/intensity_image_diff/element" name="14.tiff" value="padded_14.tiff" ftype="tiff"/>
-            </output_collection>
-            <output name="coordinates" value="padded_coordinates.tsv" ftype="tabular" compare="diff" lines_diff="2"/>
-        </test>
         <!-- Default parameters (stride, patch size, filters, seed) -->
         <test expect_num_outputs="2">
             <param name="input_file" value="fg_input.tiff"/>
@@ -236,10 +219,12 @@
         For non-overlapping patches, set the stride to a value identical to the patch size (or larger).
         If the stride is set to a value larger than the patch size, parts of the original image will be skipped.
 
-        **Tile-size table**: optionally, the patch width and height can be read from a
-        tile-size table (e.g. the output of *Estimate tile size*). The table is expected to
-        contain a single integer. It overrides the *Patch width* parameter and sets the
-        stride equal to the tile size.
+        **Workflow parameters**: the patch width and the stride are integer parameters
+        and can be connected to integer outputs of upstream workflow steps. For example,
+        to tile an image using an estimated tile size, parse the output of
+        *Estimate tile size* with the *Parse parameter value* expression tool and connect
+        the resulting integer parameter to both *Patch width* and *Stride*. This yields
+        non-overlapping, exhaustive tiles.
 
         **Zero-padded edge patches**: if enabled, exhaustive tiling generates a patch at
         every grid position, including partial patches at the right and bottom image edges,

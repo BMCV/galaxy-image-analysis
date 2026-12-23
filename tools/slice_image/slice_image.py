@@ -192,14 +192,7 @@ if __name__ == "__main__":
     parser.add_argument('--h5_path', dest='h5_path', default=None, help='Output path of the HDF5 patch stack')
     parser.add_argument('--pad', dest='pad', action='store_true', default=False, help='Include partial edge windows, zero-padded to the full window size (exhaustive tiling)')
     parser.add_argument('--coordinates', dest='coordinates', type=str, default=None, help='Write the ROI of each patch (in the original image) to this TSV file')
-    parser.add_argument('--tile_size_table', dest='tile_size_table', type=str, default=None, help='Read the patch size from this table (overrides --window_size); the file content is expected to be a single integer')
     args = parser.parse_args()
-
-    if args.tile_size_table is not None:
-        with open(args.tile_size_table) as fh:
-            args.window_size = int(fh.read().strip().split()[0])
-        # exhaustive tiling: non-overlapping tiles
-        args.stride = args.window_size
 
     slice_image(
         args.input_file.name,
