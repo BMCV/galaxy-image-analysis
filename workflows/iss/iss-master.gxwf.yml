@@ -261,6 +261,14 @@ steps:
           doc: Estimate the tile size from the anchor nuclei image.
           in:
             input_image: normalized_anchor_nuclei
+        parse_tile_size:
+          tool_id: param_value_from_file
+          doc: Parse the estimated tile size into an integer parameter.
+          state:
+            param_type: integer
+            remove_newlines: true
+          in:
+            input1: estimate_tile_size/output_tile_size
         merge_tiling_inputs:
           tool_id: __MERGE_COLLECTION__
           doc: Merge the registered primary images and the anchors into a single list for tiling.
@@ -274,7 +282,8 @@ steps:
             pad: true
           in:
             input_file: merge_tiling_inputs/output
-            tile_size_table: estimate_tile_size/output_tile_size
+            patch_size: parse_tile_size/integer_param
+            stride: parse_tile_size/integer_param
         flatten_tiles:
           tool_id: __FLATTEN__
           doc: Flatten the per-image tile collections into a single list.

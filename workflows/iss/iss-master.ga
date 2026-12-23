@@ -1035,6 +1035,35 @@
           },
           "6": {
             "id": 6,
+            "name": "param_value_from_file",
+            "type_": "tool",
+            "label": "parse_tile_size",
+            "annotation": "Parse the estimated tile size into an integer parameter.",
+            "tool_state": {
+              "__page__": 0,
+              "param_type": "integer",
+              "remove_newlines": true
+            },
+            "tool_id": "param_value_from_file",
+            "position": {
+              "top": 60,
+              "left": 60
+            },
+            "input_connections": {
+              "input1": [
+                {
+                  "id": 5,
+                  "output_name": "output_tile_size"
+                }
+              ]
+            },
+            "inputs": [],
+            "outputs": [],
+            "workflow_outputs": [],
+            "post_job_actions": {}
+          },
+          "7": {
+            "id": 7,
             "name": "__MERGE_COLLECTION__",
             "type_": "tool",
             "label": "merge_tiling_inputs",
@@ -1044,8 +1073,8 @@
             },
             "tool_id": "__MERGE_COLLECTION__",
             "position": {
-              "top": 60,
-              "left": 60
+              "top": 70,
+              "left": 70
             },
             "input_connections": {
               "inputs_0|input": [
@@ -1066,8 +1095,8 @@
             "workflow_outputs": [],
             "post_job_actions": {}
           },
-          "7": {
-            "id": 7,
+          "8": {
+            "id": 8,
             "name": "ip_slice_image",
             "type_": "tool",
             "label": "tile_images",
@@ -1078,20 +1107,26 @@
             },
             "tool_id": "ip_slice_image",
             "position": {
-              "top": 70,
-              "left": 70
+              "top": 80,
+              "left": 80
             },
             "input_connections": {
               "input_file": [
                 {
-                  "id": 6,
+                  "id": 7,
                   "output_name": "output"
                 }
               ],
-              "tile_size_table": [
+              "patch_size": [
                 {
-                  "id": 5,
-                  "output_name": "output_tile_size"
+                  "id": 6,
+                  "output_name": "integer_param"
+                }
+              ],
+              "stride": [
+                {
+                  "id": 6,
+                  "output_name": "integer_param"
                 }
               ]
             },
@@ -1105,8 +1140,8 @@
             ],
             "post_job_actions": {}
           },
-          "8": {
-            "id": 8,
+          "9": {
+            "id": 9,
             "name": "__FLATTEN__",
             "type_": "tool",
             "label": "flatten_tiles",
@@ -1117,13 +1152,13 @@
             },
             "tool_id": "__FLATTEN__",
             "position": {
-              "top": 80,
-              "left": 80
+              "top": 90,
+              "left": 90
             },
             "input_connections": {
               "input": [
                 {
-                  "id": 7,
+                  "id": 8,
                   "output_name": "slices"
                 }
               ]
